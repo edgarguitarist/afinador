@@ -28,6 +28,14 @@ class YinTest {
     }
 
     @Test
+    fun `las versiones se comparan numero a numero`() {
+        assertTrue(Actualizador.comparar("0.1.10", "0.1.9") > 0)
+        assertTrue(Actualizador.comparar("0.2", "0.1.9") > 0)
+        assertEquals(0, Actualizador.comparar("0.1.0", "0.1"))
+        assertTrue(Actualizador.comparar("0.1.0", "0.1.1") < 0)
+    }
+
+    @Test
     fun `notas y semitonos`() {
         assertEquals(-29, notaASemi("E2"))
         assertEquals("E2", semiANota(-29))

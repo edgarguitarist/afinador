@@ -71,13 +71,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val Fondo = Color(0xFF0B1220)
-private val Panel = Color(0xFF121A2B)
+internal val Panel = Color(0xFF121A2B)
 private val Borde = Color(0xFF263349)
 private val Texto = Color(0xFFE2E8F0)
-private val Apagado = Color(0xFF7C8AA5)
+internal val Apagado = Color(0xFF7C8AA5)
 private val Azul = Color(0xFF2563EB)
 private val Verde = Color(0xFF22C55E)
-private val Ambar = Color(0xFFF5A623)
+internal val Ambar = Color(0xFFF5A623)
 private val Rojo = Color(0xFFEF4444)
 
 private const val CROMATICO = "chromatic"
@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(darkColorScheme(primary = Azul, background = Fondo, surface = Panel, onSurface = Texto)) {
                 Pantalla()
+                AvisoActualizacion()
             }
         }
     }

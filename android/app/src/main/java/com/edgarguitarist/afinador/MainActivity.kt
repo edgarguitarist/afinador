@@ -10,7 +10,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +24,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +52,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -55,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -191,14 +199,12 @@ private fun Pantalla() {
         if (lectura?.afinada == true) vibracion.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
-    // shortcut: medidas pensadas para teléfonos de ~800 dp de alto o más; en pantallas bajas el visor se encoge
-    // y puede recortar la nota. Si hace falta, pasar la columna a verticalScroll con visor de alto fijo.
     Column(
-        Modifier.fillMaxSize().background(Mesa).safeDrawingPadding().padding(14.dp)
+        Modifier.fillMaxSize().background(Mesa).safeDrawingPadding().padding(10.dp)
             .clip(RoundedCornerShape(30.dp)).background(Mostaza)
             .border(3.dp, Color(0xFFF4C552), RoundedCornerShape(30.dp))
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -213,10 +219,13 @@ private fun Pantalla() {
             Tornillo(-50f)
         }
 
-        Visor(Modifier.weight(1f).fillMaxWidth(), lectura, activo, afinacion?.cuerdas?.size)
+        Visor(
+            Modifier.weight(1f).fillMaxWidth(), lectura, activo,
+            if (afinacion == null) "LIBRE" else fija?.let { "FIJA · ${afinacion.cuerdas[it].nota}" } ?: "AUTO",
+        )
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 40.sp, lineHeight = 42.sp)
+            Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
             Text("CROMÁTICO · GUITARRA · UKELELE", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
         }
 
@@ -243,6 +252,8 @@ private fun Pantalla() {
 
         if (afinacion != null) {
             val total = afinacion.cuerdas.size
+            val parpadeo by rememberInfiniteTransition(label = "fijada")
+                .animateFloat(1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "fijada")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 afinacion.cuerdas.forEachIndexed { i, cuerda ->
                     val hecha = i in afinadas
@@ -259,8 +270,8 @@ private fun Pantalla() {
                         Arrangement.Center, Alignment.CenterVertically,
                     ) {
                         Box(
-                            Modifier.size(8.dp).clip(CircleShape)
-                                .background(if (hecha) Verde else if (sonando) Ambar else Color(0xFF3A3A3A)),
+                            Modifier.size(8.dp).alpha(if (fija == i) parpadeo else 1f).clip(CircleShape)
+                                .background(if (hecha) Verde else if (sonando || fija == i) Ambar else Color(0xFF3A3A3A)),
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(cuerda.nota.trimEnd { it.isDigit() }, color = Hueso, fontFamily = Bungee, fontSize = 15.sp)
@@ -301,25 +312,21 @@ private fun Pantalla() {
 
 /** El visor ámbar: cuerda y frecuencia, la nota, la fila de LEDs del desvío y qué hacer con la clavija. */
 @Composable
-private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, totalCuerdas: Int?) {
+private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: String) {
     val desvio = lectura?.cents
     val afinada = desvio != null && abs(desvio) <= CENTS_AFINADA
     val forma = RoundedCornerShape(12.dp)
+    BoxWithConstraints(modifier.clip(forma).background(Color(0xFF120D02)).border(5.dp, Color(0xFF241A04), forma)) {
+    // Lo fijo (dos filas de texto, LEDs y márgenes) pide ~112 dp; el resto es para la nota, cuyo renglón
+    // mide ~1,32 veces su tamaño (medido en una captura real). En dp, para que la escala de letra del
+    // sistema no la saque del cristal.
+    val notaSp = with(LocalDensity.current) { ((maxHeight.value - 112) / 1.32f).coerceIn(32f, 110f).dp.toSp() }
     Column(
-        modifier.clip(forma).background(Color(0xFF120D02)).border(5.dp, Color(0xFF241A04), forma)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            val cuerda = lectura?.cuerda
-            Text(
-                when {
-                    cuerda != null && totalCuerdas != null -> "${totalCuerdas - cuerda}ª CUERDA"
-                    lectura != null -> "LIBRE"
-                    else -> ""
-                },
-                color = Ambar, fontFamily = Mono, fontSize = 14.sp,
-            )
+            Text(modo, color = Ambar, fontFamily = Mono, fontSize = 14.sp)
             Text(lectura?.let { "%.1f Hz".format(it.freq) } ?: "", color = Ambar, fontFamily = Mono, fontSize = 14.sp)
         }
 
@@ -329,11 +336,11 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, totalC
                 buildAnnotatedString {
                     val nota = lectura?.nota ?: "--"
                     append(nota.trimEnd { it.isDigit() })
-                    withStyle(SpanStyle(fontSize = 44.sp)) { append(nota.takeLastWhile { it.isDigit() }) }
+                    withStyle(SpanStyle(fontSize = notaSp * 0.42f)) { append(nota.takeLastWhile { it.isDigit() }) }
                 },
                 Modifier.padding(horizontal = 14.dp),
                 color = if (lectura == null) AmbarApagado else if (afinada) Verde else Ambar,
-                fontFamily = Mono, fontSize = 104.sp, lineHeight = 104.sp,
+                fontFamily = Mono, fontSize = notaSp, lineHeight = notaSp,
             )
             Text("♯", color = if (desvio != null && desvio > CENTS_AFINADA) Ambar else AmbarApagado, fontSize = 30.sp)
         }
@@ -381,6 +388,7 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, totalC
             )
             Text("+50", color = Ambar, fontFamily = Mono, fontSize = 14.sp)
         }
+    }
     }
 }
 
@@ -443,7 +451,7 @@ private fun Perilla(titulo: String, posiciones: Int, elegida: Int, etiqueta: Str
 @Composable
 private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
     Canvas(
-        Modifier.size(112.dp).clip(CircleShape)
+        Modifier.size(88.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClick = alPisar)
             .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
     ) {

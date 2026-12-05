@@ -20,7 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,10 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -82,6 +85,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -229,10 +233,10 @@ private fun Pantalla() {
             Text("CROMÁTICO · GUITARRA · UKELELE", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
         }
 
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceAround) {
+        Row(Modifier.fillMaxWidth()) {
             val ids = INSTRUMENTOS.map { it.id } + CROMATICO
             Perilla(
-                "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
+                Modifier.weight(1f), "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
                 instrumento?.nombre?.uppercase() ?: "LIBRE",
             ) {
                 instId = ids[it]
@@ -240,7 +244,7 @@ private fun Pantalla() {
             }
             val afinaciones = instrumento?.afinaciones.orEmpty()
             Perilla(
-                "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
+                Modifier.weight(1f), "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
                 afinacion?.nombre?.substringBefore(" (")?.uppercase() ?: "CUALQUIER NOTA",
             ) {
                 afinaciones.getOrNull(it)?.let { nueva ->
@@ -392,44 +396,53 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: 
     }
 }
 
-/** Selector giratorio: un toque pasa a la posición siguiente; arrastrar a los lados gira de a una. */
+/**
+ * Selector giratorio: se gira llevando el dedo alrededor (la marca sigue al dedo y encaja en la posición
+ * más cercana); un toque pasa a la siguiente.
+ */
 @Composable
-private fun Perilla(titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit) {
+private fun Perilla(
+    modifier: Modifier, titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit,
+) {
     val abanico = minOf(240f, 60f * (posiciones - 1))
     fun angulo(i: Int) = if (posiciones < 2) 0f else -abanico / 2 + abanico * i / (posiciones - 1)
     val giro by animateFloatAsState(angulo(elegida), label = "perilla")
     val vigente by rememberUpdatedState(elegida)
-    val elegir by rememberUpdatedState(alElegir)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val vibracion = LocalHapticFeedback.current
+    val elegir by rememberUpdatedState { i: Int ->
+        if (i != elegida) {
+            vibracion.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            alElegir(i)
+        }
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(titulo, color = Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 3.sp)
         Canvas(
-            Modifier.size(104.dp)
+            Modifier.size(112.dp)
                 .semantics { contentDescription = "$titulo: $etiqueta" }
                 .clickable(
                     remember { MutableInteractionSource() }, indication = null,
                     onClickLabel = "Siguiente", role = Role.Button,
                 ) { elegir((vigente + 1) % posiciones) }
                 .pointerInput(posiciones) {
-                    var acumulado = 0f
-                    val paso = 28.dp.toPx()
-                    detectHorizontalDragGestures(onDragStart = { acumulado = 0f }) { _, dx ->
-                        acumulado += dx
-                        if (acumulado > paso) {
-                            acumulado = 0f
-                            elegir((vigente + 1).coerceAtMost(posiciones - 1))
-                        } else if (acumulado < -paso) {
-                            acumulado = 0f
-                            elegir((vigente - 1).coerceAtLeast(0))
+                    detectDragGestures { cambio, _ ->
+                        val dx = cambio.position.x - size.width / 2f
+                        val dy = cambio.position.y - size.height / 2f
+                        val a = Math.toDegrees(atan2(dx, -dy).toDouble()).toFloat()
+                        // Muy cerca del eje el ángulo baila, y por debajo del abanico saltaría de punta a punta.
+                        if (posiciones < 2 || dx * dx + dy * dy < 14.dp.toPx() * 14.dp.toPx() || abs(a) > abanico / 2 + 30) {
+                            return@detectDragGestures
                         }
+                        elegir(((a.coerceIn(-abanico / 2, abanico / 2) + abanico / 2) / abanico * (posiciones - 1)).roundToInt())
                     }
                 },
         ) {
-            val u = size.width / 104f
+            val u = size.width / 112f
             for (i in 0 until posiciones) {
                 val a = Math.toRadians(angulo(i).toDouble())
                 drawCircle(
                     if (i == elegida) Tinta else Color(0xFF9A7212), (if (i == elegida) 4f else 3f) * u,
-                    Offset(center.x + 48 * u * sin(a).toFloat(), center.y - 48 * u * cos(a).toFloat()),
+                    Offset(center.x + 50 * u * sin(a).toFloat(), center.y - 50 * u * cos(a).toFloat()),
                 )
             }
             drawCircle(Sombra, 40 * u, center + Offset(0f, 5 * u))
@@ -442,12 +455,12 @@ private fun Perilla(titulo: String, posiciones: Int, elegida: Int, etiqueta: Str
         Text(
             etiqueta,
             Modifier.background(Negro, RoundedCornerShape(3.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
-            color = Hueso, fontFamily = Mono, fontSize = 13.sp,
+            color = Hueso, fontFamily = Mono, fontSize = 13.sp, maxLines = 1, softWrap = false,
         )
     }
 }
 
-/** El interruptor de pie: pausa o reanuda la escucha; el LED rojo dice si está escuchando. */
+/** El interruptor de pie, con un micrófono grabado: pausa o reanuda la escucha. La luz roja parpadea al escuchar. */
 @Composable
 private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
     Canvas(
@@ -464,13 +477,30 @@ private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
             ),
             r * 0.86f,
         )
+        // Grabado: el dibujo en sombra y, un pelo más abajo, su brillo; así parece hundido en el metal.
+        fun microfono(color: Color, baja: Float) {
+            val c = center + Offset(0f, baja)
+            val trazo = Stroke(r * 0.075f, cap = StrokeCap.Round)
+            drawRoundRect(
+                color, Offset(c.x - r * 0.14f, c.y - r * 0.44f), Size(r * 0.28f, r * 0.5f), CornerRadius(r * 0.14f),
+            )
+            drawArc(
+                color, 0f, 180f, false, Offset(c.x - r * 0.26f, c.y - r * 0.34f), Size(r * 0.52f, r * 0.52f), style = trazo,
+            )
+            drawLine(color, Offset(c.x, c.y + r * 0.18f), Offset(c.x, c.y + r * 0.38f), trazo.width, StrokeCap.Round)
+            drawLine(color, Offset(c.x - r * 0.16f, c.y + r * 0.38f), Offset(c.x + r * 0.16f, c.y + r * 0.38f), trazo.width, StrokeCap.Round)
+        }
+        microfono(Color.White.copy(alpha = 0.45f), r * 0.03f)
+        microfono(Color.Black.copy(alpha = 0.3f), 0f)
     }
+    val parpadeo by rememberInfiniteTransition(label = "escucha")
+        .animateFloat(1f, 0.2f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "escucha")
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            if (activo) "ESCUCHANDO · PISA PARA PAUSAR" else "EN PAUSA · PISA PARA ESCUCHAR",
-            color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp,
+        Text("ESCUCHANDO", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
+        Box(
+            Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF5A1010))
+                .background(if (activo) Color(0xFFFF2A2A).copy(alpha = parpadeo) else Color.Transparent),
         )
-        Box(Modifier.size(10.dp).clip(CircleShape).background(if (activo) Color(0xFFD21F1F) else Color(0xFF5A1010)))
     }
 }
 

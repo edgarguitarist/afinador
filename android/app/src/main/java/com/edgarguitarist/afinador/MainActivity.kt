@@ -163,6 +163,9 @@ private fun Pantalla() {
         else aviso = "Permiso de micrófono denegado. Habilítalo en los ajustes de la aplicación."
     }
 
+    // Escucha desde que se abre: con el permiso ya dado no aparece ningún diálogo.
+    LaunchedEffect(Unit) { permiso.launch(Manifest.permission.RECORD_AUDIO) }
+
     LocalView.current.keepScreenOn = activo
     val vibracion = LocalHapticFeedback.current
     LaunchedEffect(lectura?.afinada == true) {
@@ -260,7 +263,7 @@ private fun Pantalla() {
         val oida = lectura?.cuerda
         Text(
             when {
-                !activo -> "Elige tu instrumento y pulsa Iniciar"
+                !activo -> "En pausa. Pulsa Iniciar para volver a escuchar"
                 lectura == null -> "Toca una cuerda…"
                 afinacion == null || oida == null -> "Modo cromático: detecta cualquier nota"
                 fija != null -> "Cuerda fijada: ${afinacion.cuerdas.size - oida}ª (${lectura?.nota}). Pulsa AUTO para liberar"

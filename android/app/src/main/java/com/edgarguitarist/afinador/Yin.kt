@@ -85,6 +85,7 @@ class Lectura(
 
 const val CENTS_AFINADA = 5
 const val CENTS_CERCA = 15
+private const val SALTOS_SEGUIDOS = 4 // ~85 ms
 
 /** Estabiliza las lecturas de YIN (mediana de 5 + suavizado de la aguja) y decide nota objetivo y «afinada». */
 class Seguidor {
@@ -92,19 +93,33 @@ class Seguidor {
     private var objetivo = ""
     private var aguja = 0.0
     private var afinadaDesde: Long? = null
+    private val candidatas = ArrayDeque<Double>()
+    private var nivel = 0.0
 
     fun reiniciar() {
         historial.clear()
+        candidatas.clear()
         objetivo = ""
         afinadaDesde = null
     }
 
     private fun mediana() = historial.sorted()[historial.size / 2]
 
-    /** [cuerdas] null = modo cromático; [fija] = cuerda elegida a mano (null = automática). */
-    fun procesar(freqCruda: Double, ahoraMs: Long, a4: Int, cuerdas: List<Cuerda>?, fija: Int?): Lectura {
-        // Un salto grande es un cambio de cuerda: se descarta el historial para responder al instante.
-        if (historial.isNotEmpty() && abs(cents(freqCruda, mediana())) > 80) historial.clear()
+    /**
+     * [cuerdas] null = modo cromático; [fija] = cuerda elegida a mano (null = automática).
+     * Devuelve null si la lectura se descarta por ser un salto todavía sin confirmar.
+     */
+    fun procesar(freqCruda: Double, rms: Double, ahoraMs: Long, a4: Int, cuerdas: List<Cuerda>?, fija: Int?): Lectura? {
+        if (historial.isNotEmpty() && abs(cents(freqCruda, mediana())) > 80) {
+            // Un salto grande es otra cuerda... o YIN enganchando un armónico mientras la nota se apaga.
+            // Otra cuerda llega con más nivel que la cola de la anterior y se repite; el error no.
+            if (candidatas.isNotEmpty() && abs(cents(freqCruda, candidatas.last())) > 80) candidatas.clear()
+            candidatas.addLast(freqCruda)
+            if (rms < nivel * 1.2 || candidatas.size < SALTOS_SEGUIDOS) return null
+            historial.clear()
+        }
+        candidatas.clear()
+        nivel = rms
         historial.addLast(freqCruda)
         if (historial.size > 5) historial.removeFirst()
         val freq = mediana()

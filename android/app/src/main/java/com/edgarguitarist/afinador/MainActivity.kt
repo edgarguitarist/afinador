@@ -136,9 +136,11 @@ private fun Pantalla() {
                 var ultimaValida = 0L
                 tonos().collect { tono ->
                     val ahora = SystemClock.elapsedRealtime()
-                    if (tono.rms >= RMS_MIN && tono.claridad >= CLARIDAD_MIN) {
+                    val l = if (tono.rms >= RMS_MIN && tono.claridad >= CLARIDAD_MIN) {
+                        seguidor.procesar(tono.freq, tono.rms, ahora, a4Vigente, cuerdasVigentes, fijaVigente)
+                    } else null
+                    if (l != null) {
                         ultimaValida = ahora
-                        val l = seguidor.procesar(tono.freq, ahora, a4Vigente, cuerdasVigentes, fijaVigente)
                         lectura = l
                         if (l.afinada && l.cuerda != null) afinadas = afinadas + l.cuerda
                     } else if (lectura != null && ahora - ultimaValida > 700) {

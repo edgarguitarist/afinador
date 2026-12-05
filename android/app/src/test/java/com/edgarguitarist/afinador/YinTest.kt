@@ -1,0 +1,54 @@
+package com.edgarguitarist.afinador
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+class YinTest {
+    private val fs = 48000
+
+    /** Cuerda sintética: fundamental débil y armónicos fuertes, que es lo que confunde a un detector. */
+    private fun cuerda(f: Double, n: Int) = FloatArray(n) { i ->
+        val t = 2 * PI * f * i / fs
+        (0.1 * sin(t) + 0.2 * sin(2 * t) + 0.1 * sin(3 * t)).toFloat()
+    }
+
+    @Test
+    fun `detecta cada cuerda con menos de 2 cents de error`() {
+        val yin = Yin(fs)
+        for (f in listOf(65.41, 82.41, 110.0, 146.83, 196.0, 246.94, 329.63, 440.0, 493.88)) {
+            val tono = yin.analizar(cuerda(f, yin.muestras))
+            assertTrue("$f Hz → ${tono.freq}", abs(cents(tono.freq, f)) < 2)
+            assertTrue("claridad ${tono.claridad}", tono.claridad > 0.9)
+        }
+    }
+
+    @Test
+    fun `notas y semitonos`() {
+        assertEquals(-29, notaASemi("E2"))
+        assertEquals("E2", semiANota(-29))
+        assertEquals("D#2", semiANota(notaASemi("D#2")))
+        assertEquals(440.0, semiAFrecuencia(0, 440), 1e-9)
+    }
+
+    @Test
+    fun `elige la cuerda mas cercana y la da por afinada tras 600 ms`() {
+        val estandar = INSTRUMENTOS[0].afinaciones[0].cuerdas
+        val s = Seguidor()
+        val primera = s.procesar(110.2, 1000, 440, estandar, null)
+        assertEquals(1, primera.cuerda)
+        assertEquals("A2", primera.nota)
+        assertFalse(primera.afinada)
+        assertTrue(s.procesar(110.2, 1700, 440, estandar, null).afinada)
+        // Cuerda fijada a mano: mide contra esa aunque quede lejos.
+        val fija = s.procesar(110.2, 1800, 440, estandar, 0)
+        assertEquals(0, fija.cuerda)
+        assertFalse(fija.afinada)
+        // Cromático: la nota más cercana.
+        assertEquals("A2", s.procesar(110.2, 1900, 440, null, null).nota)
+    }
+}

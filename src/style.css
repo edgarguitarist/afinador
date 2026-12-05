@@ -1,0 +1,362 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --panel: #121a2b;
+  --panel-2: #1a2438;
+  --border: #263349;
+  --text: #e2e8f0;
+  --muted: #7c8aa5;
+  --accent: #2563eb;
+  --accent-soft: #38bdf8;
+  --green: #22c55e;
+  --amber: #f5a623;
+  --red: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: radial-gradient(1200px 600px at 50% -10%, #142036 0%, var(--bg) 60%);
+  color: var(--text);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+}
+
+/* ── Barra superior ─────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.a4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.a4 button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.a4 button:active {
+  background: var(--panel-2);
+}
+
+/* ── Pestañas de instrumento ────────────────────────────────── */
+
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 10px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* ── Selectores ─────────────────────────────────────────────── */
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.controls select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+
+.controls select:disabled {
+  opacity: 0.45;
+}
+
+/* ── Indicador (gauge) ──────────────────────────────────────── */
+
+.tuner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.gauge-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 18px 10px;
+}
+
+#gauge {
+  display: block;
+  width: 100%;
+}
+
+#gauge .tick {
+  stroke: #334155;
+  stroke-width: 1.5;
+}
+
+#gauge .tick-major {
+  stroke: #64748b;
+  stroke-width: 2;
+}
+
+#gauge .tick-zero {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+#gauge .gauge-label {
+  fill: var(--muted);
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+#needle {
+  stroke: #475569;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.needle-hub {
+  fill: #cbd5e1;
+}
+
+.gauge-wrap.far #needle { stroke: var(--red); }
+.gauge-wrap.near #needle { stroke: var(--amber); }
+.gauge-wrap.tuned #needle { stroke: var(--green); }
+
+/* ── Lectura de nota ────────────────────────────────────────── */
+
+.readout {
+  text-align: center;
+  margin-top: 2px;
+}
+
+#note-name {
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#note-name .oct {
+  font-size: 1.7rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.gauge-wrap.far #note-name { color: var(--red); }
+.gauge-wrap.near #note-name { color: var(--amber); }
+.gauge-wrap.tuned #note-name { color: var(--green); }
+
+.readout-row {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.3em;
+}
+
+.tune-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.9rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tune-badge.show {
+  opacity: 1;
+}
+
+/* ── Cuerdas ────────────────────────────────────────────────── */
+
+.strings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.string-btn {
+  min-width: 52px;
+  padding: 8px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+.string-btn .string-num {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.string-btn .string-note {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.string-btn.auto {
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.string-btn.selected {
+  border-color: var(--accent);
+  background: #16294a;
+  color: #fff;
+}
+
+.string-btn.auto.selected {
+  color: var(--accent-soft);
+}
+
+.string-btn.target {
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.string-btn.done .string-note {
+  color: var(--green);
+}
+
+.string-btn .string-check {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  background: var(--green);
+  color: #052e12;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  min-height: 1.3em;
+}
+
+/* ── Pie: botón principal y estado ──────────────────────────── */
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toggle {
+  width: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.05s;
+}
+
+.toggle:active {
+  transform: scale(0.98);
+}
+
+.toggle.running {
+  background: #b91c1c;
+}
+
+.toggle:disabled {
+  opacity: 0.6;
+}
+
+.status {
+  margin: 0;
+  text-align: center;
+  color: #fca5a5;
+  font-size: 0.85rem;
+  min-height: 1.3em;
+}

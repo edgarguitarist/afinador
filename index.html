@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1220" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <title>Afinador</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <h1>Afinador</h1>
+        <div class="a4">
+          <button id="a4-down" aria-label="Bajar calibración">−</button>
+          <span id="a4-value">A4 = 440 Hz</span>
+          <button id="a4-up" aria-label="Subir calibración">+</button>
+        </div>
+      </header>
+
+      <nav id="instrument-tabs" class="tabs" aria-label="Instrumento"></nav>
+
+      <div class="controls">
+        <select id="tuning-select" aria-label="Afinación"></select>
+        <select id="mic-select" aria-label="Micrófono">
+          <option value="">Micrófono predeterminado</option>
+        </select>
+      </div>
+
+      <main class="tuner">
+        <div id="gauge-wrap" class="gauge-wrap idle">
+          <svg id="gauge" viewBox="0 0 220 130" role="img" aria-label="Indicador de afinación">
+            <g id="gauge-ticks"></g>
+            <g id="needle-group">
+              <line id="needle" x1="110" y1="118" x2="110" y2="32" />
+              <circle class="needle-hub" cx="110" cy="118" r="6" />
+            </g>
+          </svg>
+          <div class="readout">
+            <div id="note-name">—</div>
+            <div class="readout-row">
+              <span id="cents-label">·</span>
+              <span id="freq-label">·</span>
+            </div>
+            <div id="tune-badge" class="tune-badge">✓ Afinada</div>
+          </div>
+        </div>
+
+        <div id="strings" class="strings"></div>
+        <p id="hint" class="hint">Elige tu instrumento y pulsa Iniciar</p>
+      </main>
+
+      <footer class="bottom">
+        <button id="toggle" class="toggle">🎤 Iniciar afinador</button>
+        <p id="status" class="status"></p>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

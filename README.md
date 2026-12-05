@@ -72,3 +72,5 @@ cd android
 
 El APK queda en `android/app/build/outputs/apk/release/app-release.apk` (~1,6 MB), firmado con la llave de
 Lince si están las propiedades `LINCE_*` (o `AFINADOR_*`); si no, con la debug.
+
+Tipografías de la app: Bungee, Share Tech Mono y Barlow Condensed (licencia SIL Open Font), en `android/app/src/main/res/font/`.

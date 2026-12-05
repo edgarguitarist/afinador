@@ -10,27 +10,31 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,21 +46,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -70,15 +78,25 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val Fondo = Color(0xFF0B1220)
-internal val Panel = Color(0xFF121A2B)
-private val Borde = Color(0xFF263349)
-private val Texto = Color(0xFFE2E8F0)
-internal val Apagado = Color(0xFF7C8AA5)
-private val Azul = Color(0xFF2563EB)
-private val Verde = Color(0xFF22C55E)
-internal val Ambar = Color(0xFFF5A623)
-private val Rojo = Color(0xFFEF4444)
+// Un pedal de piso: caja mostaza, visor ámbar, perillas negras e interruptor cromado.
+private val Mesa = Color(0xFF17150F)
+private val Mostaza = Color(0xFFE2A61F)
+private val Sombra = Color(0xFF7A560A)
+private val Tinta = Color(0xFF1C1403)
+private val TintaSuave = Color(0xFF4A3505)
+private val Negro = Color(0xFF1A1A1A)
+private val Hueso = Color(0xFFF6F1E4)
+private val AmbarApagado = Color(0xFF4D3600)
+private val Rojo = Color(0xFFFF3B30)
+private val RojoApagado = Color(0xFF3B0D06)
+private val Verde = Color(0xFF2EE05A)
+internal val Ambar = Color(0xFFFFB300)
+internal val Panel = Negro
+internal val Apagado = Color(0xFFB8B2A0)
+
+private val Bungee = FontFamily(Font(R.font.bungee))
+private val Mono = FontFamily(Font(R.font.share_tech_mono))
+private val Barlow = FontFamily(Font(R.font.barlow_condensed_bold))
 
 private const val CROMATICO = "chromatic"
 private const val RMS_MIN = 0.0025
@@ -90,7 +108,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(barras, barras)
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(darkColorScheme(primary = Azul, background = Fondo, surface = Panel, onSurface = Texto)) {
+            MaterialTheme(darkColorScheme(primary = Ambar, background = Mesa, surface = Panel, onSurface = Hueso)) {
                 Pantalla()
                 AvisoActualizacion()
             }
@@ -109,6 +127,7 @@ private fun Pantalla() {
     var activo by remember { mutableStateOf(false) }
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
+    var calibrando by remember { mutableStateOf(false) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -172,168 +191,288 @@ private fun Pantalla() {
         if (lectura?.afinada == true) vibracion.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
-    val desvio = lectura?.let { abs(it.cents) }
-    val color = when {
-        desvio == null -> Color(0xFF475569)
-        desvio <= CENTS_AFINADA -> Verde
-        desvio <= CENTS_CERCA -> Ambar
-        else -> Rojo
-    }
-
+    // shortcut: medidas pensadas para teléfonos de ~800 dp de alto o más; en pantallas bajas el visor se encoge
+    // y puede recortar la nota. Si hace falta, pasar la columna a verticalScroll con visor de alto fijo.
     Column(
-        Modifier.fillMaxSize().background(Fondo).safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxSize().background(Mesa).safeDrawingPadding().padding(14.dp)
+            .clip(RoundedCornerShape(30.dp)).background(Mostaza)
+            .border(3.dp, Color(0xFFF4C552), RoundedCornerShape(30.dp))
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Afinador", color = Texto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            fun calibrar(valor: Int) {
-                a4 = valor.coerceIn(415, 466)
-                prefs.edit().putInt("a4", a4).apply()
-            }
-            Pastilla("−", descripcion = "Bajar calibración") { calibrar(a4 - 1) }
-            Text("A4 = $a4 Hz", Modifier.padding(horizontal = 10.dp), color = Apagado, fontSize = 14.sp)
-            Pastilla("+", descripcion = "Subir calibración") { calibrar(a4 + 1) }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Tornillo(35f)
+            Text(
+                "LA = $a4 Hz",
+                Modifier.clip(RoundedCornerShape(6.dp))
+                    .clickable(onClickLabel = "Cambiar la calibración") { calibrando = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                color = TintaSuave, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
+            )
+            Tornillo(-50f)
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((id, nombre) in INSTRUMENTOS.map { it.id to it.nombre } + (CROMATICO to "Cromático")) {
-                Pastilla(nombre, Modifier.weight(1f), elegida = id == instId) {
-                    instId = id
-                    prefs.edit().putString("instrumento", id).apply()
+        Visor(Modifier.weight(1f).fillMaxWidth(), lectura, activo, afinacion?.cuerdas?.size)
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 40.sp, lineHeight = 42.sp)
+            Text("CROMÁTICO · GUITARRA · UKELELE", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
+        }
+
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceAround) {
+            val ids = INSTRUMENTOS.map { it.id } + CROMATICO
+            Perilla(
+                "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
+                instrumento?.nombre?.uppercase() ?: "LIBRE",
+            ) {
+                instId = ids[it]
+                prefs.edit().putString("instrumento", ids[it]).apply()
+            }
+            val afinaciones = instrumento?.afinaciones.orEmpty()
+            Perilla(
+                "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
+                afinacion?.nombre?.substringBefore(" (")?.uppercase() ?: "CUALQUIER NOTA",
+            ) {
+                afinaciones.getOrNull(it)?.let { nueva ->
+                    afinId = nueva.id
+                    prefs.edit().putString("afinacion-$instId", nueva.id).apply()
                 }
             }
         }
-
-        Box(Modifier.fillMaxWidth()) {
-            var abierto by remember { mutableStateOf(false) }
-            Pastilla(
-                if (afinacion != null) "${afinacion.nombre}  ▾" else "Todas las notas",
-                Modifier.fillMaxWidth(), descripcion = "Afinación",
-            ) { abierto = instrumento != null }
-            DropdownMenu(abierto, { abierto = false }) {
-                instrumento?.afinaciones?.forEach {
-                    DropdownMenuItem({ Text(it.nombre) }, {
-                        afinId = it.id
-                        prefs.edit().putString("afinacion-$instId", it.id).apply()
-                        abierto = false
-                    })
-                }
-            }
-        }
-
-        Aguja(lectura?.aguja ?: 0.0, color)
-
-        Text(
-            buildAnnotatedString {
-                val nota = lectura?.nota ?: "—"
-                append(nota.trimEnd { it.isDigit() })
-                withStyle(SpanStyle(fontSize = 30.sp)) { append(nota.takeLastWhile { it.isDigit() }) }
-            },
-            color = if (lectura == null) Texto else color, fontSize = 76.sp, fontWeight = FontWeight.Bold,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text(lectura?.let { "%+d¢".format(it.cents.roundToInt()) } ?: "·", color = Apagado, fontSize = 18.sp)
-            Text(lectura?.let { "%.1f Hz".format(it.freq) } ?: "·", color = Apagado, fontSize = 18.sp)
-        }
-        Text(
-            "✓ Afinada", Modifier.alpha(if (lectura?.afinada == true) 1f else 0f),
-            color = Verde, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-        )
 
         if (afinacion != null) {
             val total = afinacion.cuerdas.size
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pastilla("AUTO", Modifier.weight(1.3f), elegida = fija == null) { fija = null }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 afinacion.cuerdas.forEachIndexed { i, cuerda ->
                     val hecha = i in afinadas
-                    Pastilla(
-                        "${total - i}ª\n${cuerda.nota}${if (hecha) " ✓" else ""}", Modifier.weight(1f),
-                        elegida = fija == i,
-                        borde = if (lectura?.cuerda == i) color else null,
-                        colorTexto = if (hecha) Verde else Texto,
-                        descripcion = "Cuerda ${total - i}, ${cuerda.nota}${if (hecha) ", afinada" else ""}",
-                    ) { fija = if (fija == i) null else i }
+                    val sonando = lectura?.cuerda == i
+                    val forma = RoundedCornerShape(10.dp)
+                    Row(
+                        Modifier.weight(1f).height(48.dp).clip(forma).background(Negro)
+                            .border(2.dp, if (fija == i) Hueso else Negro, forma)
+                            .clickable(role = Role.Button) { fija = if (fija == i) null else i }
+                            .semantics {
+                                contentDescription = "Cuerda ${total - i}, ${cuerda.nota}" +
+                                    (if (hecha) ", afinada" else "") + (if (fija == i) ", fijada" else "")
+                            },
+                        Arrangement.Center, Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(8.dp).clip(CircleShape)
+                                .background(if (hecha) Verde else if (sonando) Ambar else Color(0xFF3A3A3A)),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(cuerda.nota.trimEnd { it.isDigit() }, color = Hueso, fontFamily = Bungee, fontSize = 15.sp)
+                    }
                 }
             }
         }
 
-        val oida = lectura?.cuerda
-        Text(
-            when {
-                !activo -> "En pausa. Pulsa Iniciar para volver a escuchar"
-                lectura == null -> "Toca una cuerda…"
-                afinacion == null || oida == null -> "Modo cromático: detecta cualquier nota"
-                fija != null -> "Cuerda fijada: ${afinacion.cuerdas.size - oida}ª (${lectura?.nota}). Pulsa AUTO para liberar"
-                else -> "Cuerda detectada: ${afinacion.cuerdas.size - oida}ª (${lectura?.nota})"
-            },
-            color = Apagado, fontSize = 14.sp, textAlign = TextAlign.Center,
-        )
-
-        Pastilla(
-            if (activo) "⏹ Detener" else "🎤 Iniciar afinador", Modifier.fillMaxWidth(),
-            fondo = if (activo) Color(0xFFB91C1C) else Azul, alto = 16,
-        ) {
+        Interruptor(activo) {
             aviso = ""
             if (activo) activo = false else permiso.launch(Manifest.permission.RECORD_AUDIO)
         }
-        if (aviso.isNotEmpty()) Text(aviso, color = Color(0xFFFCA5A5), fontSize = 14.sp, textAlign = TextAlign.Center)
+        if (aviso.isNotEmpty()) {
+            Text(aviso, color = Tinta, fontFamily = Barlow, fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+    }
+
+    if (calibrando) {
+        fun calibrar(valor: Int) {
+            a4 = valor.coerceIn(415, 466)
+            prefs.edit().putInt("a4", a4).apply()
+        }
+        AlertDialog(
+            onDismissRequest = { calibrando = false },
+            containerColor = Panel,
+            title = { Text("Calibración", color = Hueso) },
+            text = {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    TextButton({ calibrar(a4 - 1) }) { Text("−", color = Ambar, fontSize = 30.sp) }
+                    Text("LA = $a4 Hz", color = Hueso, fontFamily = Mono, fontSize = 22.sp)
+                    TextButton({ calibrar(a4 + 1) }) { Text("+", color = Ambar, fontSize = 30.sp) }
+                }
+            },
+            confirmButton = { TextButton({ calibrando = false }) { Text("Listo", color = Ambar) } },
+        )
     }
 }
 
-/** El único botón de la app: pestaña, cuerda, selector y acción principal. */
+/** El visor ámbar: cuerda y frecuencia, la nota, la fila de LEDs del desvío y qué hacer con la clavija. */
 @Composable
-private fun Pastilla(
-    texto: String,
-    modifier: Modifier = Modifier,
-    elegida: Boolean = false,
-    fondo: Color = if (elegida) Azul else Panel,
-    borde: Color? = null,
-    colorTexto: Color = Texto,
-    alto: Int = 10,
-    descripcion: String? = null,
-    alPulsar: () -> Unit,
-) {
+private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, totalCuerdas: Int?) {
+    val desvio = lectura?.cents
+    val afinada = desvio != null && abs(desvio) <= CENTS_AFINADA
     val forma = RoundedCornerShape(12.dp)
-    Text(
-        texto,
-        modifier
-            .clip(forma).background(fondo)
-            .border(if (borde != null) 2.dp else 1.dp, borde ?: Borde, forma)
-            .clickable(onClick = alPulsar)
-            .then(if (descripcion != null) Modifier.semantics { contentDescription = descripcion } else Modifier)
-            .padding(horizontal = 12.dp, vertical = alto.dp),
-        color = if (elegida || fondo != Panel) Color.White else colorTexto,
-        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 19.sp,
-    )
+    Column(
+        modifier.clip(forma).background(Color(0xFF120D02)).border(5.dp, Color(0xFF241A04), forma)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            val cuerda = lectura?.cuerda
+            Text(
+                when {
+                    cuerda != null && totalCuerdas != null -> "${totalCuerdas - cuerda}ª CUERDA"
+                    lectura != null -> "LIBRE"
+                    else -> ""
+                },
+                color = Ambar, fontFamily = Mono, fontSize = 14.sp,
+            )
+            Text(lectura?.let { "%.1f Hz".format(it.freq) } ?: "", color = Ambar, fontFamily = Mono, fontSize = 14.sp)
+        }
+
+        Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+            Text("♭", color = if (desvio != null && desvio < -CENTS_AFINADA) Ambar else AmbarApagado, fontSize = 30.sp)
+            Text(
+                buildAnnotatedString {
+                    val nota = lectura?.nota ?: "--"
+                    append(nota.trimEnd { it.isDigit() })
+                    withStyle(SpanStyle(fontSize = 44.sp)) { append(nota.takeLastWhile { it.isDigit() }) }
+                },
+                Modifier.padding(horizontal = 14.dp),
+                color = if (lectura == null) AmbarApagado else if (afinada) Verde else Ambar,
+                fontFamily = Mono, fontSize = 104.sp, lineHeight = 104.sp,
+            )
+            Text("♯", color = if (desvio != null && desvio > CENTS_AFINADA) Ambar else AmbarApagado, fontSize = 30.sp)
+        }
+
+        // Once LEDs de 10 cents: rojos en los extremos, ámbar cerca y el verde del centro.
+        val encendido = lectura?.let { (it.aguja / 10).roundToInt().coerceIn(-5, 5) + 5 }
+        Row(
+            Modifier.fillMaxWidth().height(28.dp).semantics {
+                contentDescription = desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal"
+            },
+            Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
+        ) {
+            for (i in 0..10) {
+                val centro = i == 5
+                val extremo = i <= 2 || i >= 8
+                val luce = i == encendido
+                Box(
+                    Modifier.weight(if (centro) 1.3f else 1f).height(if (centro) 28.dp else if (luce) 22.dp else 16.dp)
+                        .background(
+                            when {
+                                luce && centro -> Verde
+                                luce && extremo -> Rojo
+                                luce -> Ambar
+                                centro -> Color(0xFF0F3A16)
+                                extremo -> RojoApagado
+                                else -> AmbarApagado
+                            },
+                        )
+                        .then(if (centro) Modifier.border(2.dp, Verde) else Modifier),
+                )
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text("−50", color = Ambar, fontFamily = Mono, fontSize = 14.sp)
+            Text(
+                when {
+                    !activo -> "EN PAUSA"
+                    desvio == null -> "TOCA UNA CUERDA"
+                    afinada -> "AFINADA"
+                    desvio < 0 -> "%+d¢ · APRIETA".format(desvio.roundToInt())
+                    else -> "%+d¢ · AFLOJA".format(desvio.roundToInt())
+                },
+                color = if (afinada) Verde else Ambar, fontFamily = Mono, fontSize = 14.sp,
+            )
+            Text("+50", color = Ambar, fontFamily = Mono, fontSize = 14.sp)
+        }
+    }
 }
 
-/** Semicírculo de ±50 cents (±55°) con la aguja; mismas proporciones que el SVG de la versión web (220×130). */
+/** Selector giratorio: un toque pasa a la posición siguiente; arrastrar a los lados gira de a una. */
 @Composable
-private fun Aguja(cents: Double, color: Color) {
-    Canvas(
-        Modifier.fillMaxWidth().aspectRatio(220f / 130f)
-            .semantics { contentDescription = "Indicador de afinación" },
-    ) {
-        val u = size.width / 220f
-        val centro = Offset(110 * u, 118 * u)
-        fun punto(c: Int, radio: Float): Offset {
-            val a = Math.toRadians(c * 1.1)
-            return Offset(centro.x + radio * u * sin(a).toFloat(), centro.y - radio * u * cos(a).toFloat())
-        }
-        for (c in -50..50 step 5) {
-            val (largo, ancho, tono) = when {
-                c == 0 -> Triple(14f, 2.5f, Texto)
-                c % 10 == 0 -> Triple(10f, 2f, Color(0xFF64748B))
-                else -> Triple(6f, 1.5f, Color(0xFF334155))
+private fun Perilla(titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit) {
+    val abanico = minOf(240f, 60f * (posiciones - 1))
+    fun angulo(i: Int) = if (posiciones < 2) 0f else -abanico / 2 + abanico * i / (posiciones - 1)
+    val giro by animateFloatAsState(angulo(elegida), label = "perilla")
+    val vigente by rememberUpdatedState(elegida)
+    val elegir by rememberUpdatedState(alElegir)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(titulo, color = Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 3.sp)
+        Canvas(
+            Modifier.size(104.dp)
+                .semantics { contentDescription = "$titulo: $etiqueta" }
+                .clickable(
+                    remember { MutableInteractionSource() }, indication = null,
+                    onClickLabel = "Siguiente", role = Role.Button,
+                ) { elegir((vigente + 1) % posiciones) }
+                .pointerInput(posiciones) {
+                    var acumulado = 0f
+                    val paso = 28.dp.toPx()
+                    detectHorizontalDragGestures(onDragStart = { acumulado = 0f }) { _, dx ->
+                        acumulado += dx
+                        if (acumulado > paso) {
+                            acumulado = 0f
+                            elegir((vigente + 1).coerceAtMost(posiciones - 1))
+                        } else if (acumulado < -paso) {
+                            acumulado = 0f
+                            elegir((vigente - 1).coerceAtLeast(0))
+                        }
+                    }
+                },
+        ) {
+            val u = size.width / 104f
+            for (i in 0 until posiciones) {
+                val a = Math.toRadians(angulo(i).toDouble())
+                drawCircle(
+                    if (i == elegida) Tinta else Color(0xFF9A7212), (if (i == elegida) 4f else 3f) * u,
+                    Offset(center.x + 48 * u * sin(a).toFloat(), center.y - 48 * u * cos(a).toFloat()),
+                )
             }
-            drawLine(tono, punto(c, 96f), punto(c, 96f - largo), ancho * u, StrokeCap.Round)
+            drawCircle(Sombra, 40 * u, center + Offset(0f, 5 * u))
+            drawCircle(Color(0xFF2B2B2B), 40 * u)
+            drawCircle(Negro, 36 * u)
+            rotate(giro) {
+                drawLine(Hueso, Offset(center.x, center.y - 30 * u), Offset(center.x, center.y - 9 * u), 5 * u, StrokeCap.Round)
+            }
         }
-        rotate(cents.coerceIn(-50.0, 50.0).toFloat() * 1.1f, centro) {
-            drawLine(color, centro, Offset(centro.x, 32 * u), 3.5f * u, StrokeCap.Round)
+        Text(
+            etiqueta,
+            Modifier.background(Negro, RoundedCornerShape(3.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
+            color = Hueso, fontFamily = Mono, fontSize = 13.sp,
+        )
+    }
+}
+
+/** El interruptor de pie: pausa o reanuda la escucha; el LED rojo dice si está escuchando. */
+@Composable
+private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
+    Canvas(
+        Modifier.size(112.dp).clip(CircleShape)
+            .clickable(role = Role.Button, onClick = alPisar)
+            .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
+    ) {
+        val r = size.minDimension / 2
+        drawCircle(Color(0xFF2A2A28), r)
+        drawCircle(
+            Brush.radialGradient(
+                listOf(Color.White, Color(0xFFD9D9D6), Color(0xFF8F8F8A), Color(0xFF5E5E59)),
+                Offset(size.width * 0.38f, size.height * 0.3f), r * 1.3f,
+            ),
+            r * 0.86f,
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            if (activo) "ESCUCHANDO · PISA PARA PAUSAR" else "EN PAUSA · PISA PARA ESCUCHAR",
+            color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp,
+        )
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (activo) Color(0xFFD21F1F) else Color(0xFF5A1010)))
+    }
+}
+
+@Composable
+private fun Tornillo(giro: Float) {
+    Canvas(Modifier.size(16.dp)) {
+        drawCircle(Color(0xFF5B584F))
+        drawCircle(Color(0xFF8D8A80), size.minDimension / 2 - 2.dp.toPx())
+        rotate(giro) {
+            drawLine(Color(0xFF3A382F), Offset(3.dp.toPx(), center.y), Offset(size.width - 3.dp.toPx(), center.y), 2.dp.toPx())
         }
-        drawCircle(Color(0xFFCBD5E1), 6 * u, centro)
     }
 }

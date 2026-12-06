@@ -150,6 +150,8 @@ private fun Pantalla() {
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
     var calibrando by remember { mutableStateOf(false) }
+    // Temporal: mientras se elige perilla, tocar el título pasa a la siguiente de las seis candidatas.
+    var perilla by remember { mutableIntStateOf(prefs.getInt("perilla", 2)) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -238,15 +240,21 @@ private fun Pantalla() {
             if (afinacion == null) "LIBRE" else fija?.let { "FIJA · ${afinacion.cuerdas[it].nota}" } ?: "AUTO",
         )
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Probar la siguiente perilla") {
+                perilla = perilla % 6 + 1
+                prefs.edit().putInt("perilla", perilla).apply()
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
-            Text("CROMÁTICO · GUITARRA · UKELELE", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
+            Text("PERILLA $perilla DE 6 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
         }
 
         Row(Modifier.fillMaxWidth()) {
             val ids = INSTRUMENTOS.map { it.id } + CROMATICO
             Perilla(
-                Modifier.weight(1f), "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
+                Modifier.weight(1f), perilla, "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
                 instrumento?.nombre?.uppercase() ?: "LIBRE",
             ) {
                 instId = ids[it]
@@ -254,7 +262,7 @@ private fun Pantalla() {
             }
             val afinaciones = instrumento?.afinaciones.orEmpty()
             Perilla(
-                Modifier.weight(1f), "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
+                Modifier.weight(1f), perilla, "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
                 afinacion?.nombre?.substringBefore(" (")?.uppercase() ?: "CUALQUIER NOTA",
             ) {
                 afinaciones.getOrNull(it)?.let { nueva ->
@@ -431,7 +439,7 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: 
  */
 @Composable
 private fun Perilla(
-    modifier: Modifier, titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit,
+    modifier: Modifier, estilo: Int, titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit,
 ) {
     val abanico = minOf(240f, 60f * (posiciones - 1))
     fun angulo(i: Int) = if (posiciones < 2) 0f else -abanico / 2 + abanico * i / (posiciones - 1)
@@ -474,7 +482,7 @@ private fun Perilla(
                     Offset(center.x + 53 * u * sin(a).toFloat(), center.y - 53 * u * cos(a).toFloat()),
                 )
             }
-            dibujarPerilla(ESTILO_PERILLA, giro, u)
+            dibujarPerilla(estilo, giro, u)
         }
         Text(
             etiqueta,
@@ -540,8 +548,6 @@ private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
         )
     }
 }
-
-private const val ESTILO_PERILLA = 2
 
 private fun DrawScope.lobulos(n: Int, radio: Float, hondo: Float, filo: Int) = Path().apply {
     for (k in 0 until 180) {

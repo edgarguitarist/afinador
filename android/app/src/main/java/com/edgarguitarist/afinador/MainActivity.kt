@@ -54,11 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -73,11 +75,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -274,7 +278,9 @@ private fun Pantalla() {
                         Arrangement.Center, Alignment.CenterVertically,
                     ) {
                         Box(
-                            Modifier.size(8.dp).alpha(if (fija == i) parpadeo else 1f).clip(CircleShape)
+                            Modifier.size(8.dp).alpha(if (fija == i) parpadeo else 1f)
+                                .then(if (hecha || sonando || fija == i) Modifier.resplandor(if (hecha) Verde else Ambar, 8.dp) else Modifier)
+                                .clip(CircleShape)
                                 .background(if (hecha) Verde else if (sonando || fija == i) Ambar else Color(0xFF3A3A3A)),
                         )
                         Spacer(Modifier.width(5.dp))
@@ -325,6 +331,7 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: 
     // mide ~1,32 veces su tamaño (medido en una captura real). En dp, para que la escala de letra del
     // sistema no la saque del cristal.
     val notaSp = with(LocalDensity.current) { ((maxHeight.value - 112) / 1.32f).coerceIn(32f, 110f).dp.toSp() }
+    val brillo = with(LocalDensity.current) { 18.dp.toPx() }
     Column(
         Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -345,6 +352,7 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: 
                 Modifier.padding(horizontal = 14.dp),
                 color = if (lectura == null) AmbarApagado else if (afinada) Verde else Ambar,
                 fontFamily = Mono, fontSize = notaSp, lineHeight = notaSp,
+                style = if (lectura == null) TextStyle.Default else TextStyle(shadow = Shadow(if (afinada) Verde else Ambar, Offset.Zero, brillo)),
             )
             Text("♯", color = if (desvio != null && desvio > CENTS_AFINADA) Ambar else AmbarApagado, fontSize = 30.sp)
         }
@@ -361,18 +369,18 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: 
                 val centro = i == 5
                 val extremo = i <= 2 || i >= 8
                 val luce = i == encendido
+                val color = when {
+                    luce && centro -> Verde
+                    luce && extremo -> Rojo
+                    luce -> Ambar
+                    centro -> Color(0xFF0F3A16)
+                    extremo -> RojoApagado
+                    else -> AmbarApagado
+                }
                 Box(
                     Modifier.weight(if (centro) 1.3f else 1f).height(if (centro) 28.dp else if (luce) 22.dp else 16.dp)
-                        .background(
-                            when {
-                                luce && centro -> Verde
-                                luce && extremo -> Rojo
-                                luce -> Ambar
-                                centro -> Color(0xFF0F3A16)
-                                extremo -> RojoApagado
-                                else -> AmbarApagado
-                            },
-                        )
+                        .then(if (luce) Modifier.resplandor(color, 14.dp) else Modifier)
+                        .background(color)
                         .then(if (centro) Modifier.border(2.dp, Verde) else Modifier),
                 )
             }
@@ -445,11 +453,26 @@ private fun Perilla(
                     Offset(center.x + 50 * u * sin(a).toFloat(), center.y - 50 * u * cos(a).toFloat()),
                 )
             }
-            drawCircle(Sombra, 40 * u, center + Offset(0f, 5 * u))
-            drawCircle(Color(0xFF2B2B2B), 40 * u)
-            drawCircle(Negro, 36 * u)
+            drawCircle(Sombra, 42 * u, center + Offset(0f, 5 * u))
+            drawCircle(Color(0xFF101010), 42 * u)
             rotate(giro) {
-                drawLine(Hueso, Offset(center.x, center.y - 30 * u), Offset(center.x, center.y - 9 * u), 5 * u, StrokeCap.Round)
+                // Estrías de la falda y la marca blanca que apunta a la posición.
+                for (k in 0 until 24) rotate(k * 15f) {
+                    drawLine(Color(0xFF333333), Offset(center.x, center.y - 41 * u), Offset(center.x, center.y - 33 * u), 2 * u)
+                }
+                drawLine(Hueso, Offset(center.x, center.y - 40 * u), Offset(center.x, center.y - 31 * u), 4 * u, StrokeCap.Round)
+            }
+            // La tapa metálica no gira con la luz: el brillo se queda arriba a la izquierda.
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFF8E1), Color(0xFFEBD396), Color(0xFFB58E45)),
+                    center + Offset(-9 * u, -11 * u), 38 * u,
+                ),
+                27 * u,
+            )
+            drawCircle(Color(0xFF6E5420), 27 * u, style = Stroke(1.2f * u))
+            rotate(giro) {
+                drawLine(Color(0xFF1A1206), Offset(center.x, center.y - 25 * u), Offset(center.x, center.y - 9 * u), 3.5f * u, StrokeCap.Round)
             }
         }
         Text(
@@ -498,10 +521,18 @@ private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("ESCUCHANDO", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
         Box(
-            Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF5A1010))
+            Modifier.size(10.dp)
+                .then(if (activo) Modifier.resplandor(Color(0xFFFF2A2A).copy(alpha = parpadeo), 10.dp) else Modifier)
+                .clip(CircleShape).background(Color(0xFF5A1010))
                 .background(if (activo) Color(0xFFFF2A2A).copy(alpha = parpadeo) else Color.Transparent),
         )
     }
+}
+
+/** Halo de luz alrededor de un LED encendido. */
+private fun Modifier.resplandor(color: Color, alcance: Dp) = drawBehind {
+    val radio = size.maxDimension / 2 + alcance.toPx()
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = color.alpha * 0.6f), Color.Transparent), center, radio), radio)
 }
 
 @Composable

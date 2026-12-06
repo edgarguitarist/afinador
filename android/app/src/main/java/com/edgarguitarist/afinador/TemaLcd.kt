@@ -133,7 +133,7 @@ fun TemaLcd(ui: Ui) {
 
 /** La textura de ABS en mosaico (res/drawable-nodpi/lcd_abs.webp, generada con herramientas/abs.py). */
 @Composable
-private fun pincelAbs(): ShaderBrush {
+internal fun pincelAbs(): ShaderBrush {
     val textura = ImageBitmap.imageResource(R.drawable.lcd_abs)
     val densidad = LocalDensity.current.density
     return remember(textura, densidad) {
@@ -414,7 +414,7 @@ private fun Arco(modifier: Modifier, ui: Ui, texto: TextMeasurer) {
 }
 
 /** Matriz de 5 × 7 de cada carácter que la pantalla sabe mostrar. */
-private val FUENTE = mapOf(
+internal val FUENTE_5X7 = mapOf(
     'A' to "01110 10001 10001 11111 10001 10001 10001",
     'B' to "11110 10001 10001 11110 10001 10001 11110",
     'C' to "01110 10001 10000 10000 10000 10001 01110",
@@ -442,7 +442,7 @@ private val FUENTE = mapOf(
  * fantasma tenue de los apagados y los encendidos encima.
  */
 private fun DrawScope.caracter(c: Char?, origen: Offset, p: Float) {
-    val filas = c?.let { FUENTE[it] }
+    val filas = c?.let { FUENTE_5X7[it] }
     val lado = p * 0.86f
     val esquina = CornerRadius(p * 0.1f)
     fun encendido(f: Int, k: Int) = filas != null && filas[f][k] == '1'

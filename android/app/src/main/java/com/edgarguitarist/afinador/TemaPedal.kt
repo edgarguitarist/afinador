@@ -62,18 +62,6 @@ val PEDAL_MOSTAZA = PaletaPedal(
     cuerpo = Color(0xFFE2A61F), filo = Color(0xFFF4C552), sombra = Color(0xFF7A560A),
     tinta = Color(0xFF1C1403), tintaSuave = Color(0xFF4A3505), punto = Color(0xFF9A7212),
 )
-val PEDAL_LILA = PaletaPedal(
-    cuerpo = Color(0xFFB7A2E0), filo = Color(0xFFD9CCF3), sombra = Color(0xFF5B4889),
-    tinta = Color(0xFF1B1430), tintaSuave = Color(0xFF3E3360), punto = Color(0xFF7A66AC),
-)
-val PEDAL_CELESTE = PaletaPedal(
-    cuerpo = Color(0xFF7DB4D8), filo = Color(0xFFB6D9EF), sombra = Color(0xFF2E5D7E),
-    tinta = Color(0xFF0D1E2B), tintaSuave = Color(0xFF24465E), punto = Color(0xFF4A83A7),
-)
-val PEDAL_ROSA = PaletaPedal(
-    cuerpo = Color(0xFFE56CA5), filo = Color(0xFFF6ABCD), sombra = Color(0xFF8A2D5C),
-    tinta = Color(0xFF2B0A1A), tintaSuave = Color(0xFF5E1F3C), punto = Color(0xFFAE487C),
-)
 val PEDAL_CREMA = PaletaPedal(
     cuerpo = Color(0xFFE8DFC6), filo = Color(0xFFF8F2E0), sombra = Color(0xFF8C8266),
     tinta = Color(0xFF201C12), tintaSuave = Color(0xFF4A4330), punto = Color(0xFFA69A7A),

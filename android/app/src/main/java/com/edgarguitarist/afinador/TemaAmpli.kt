@@ -82,7 +82,7 @@ import kotlin.math.sin
 // La luz viene siempre de arriba a la izquierda: las sombras caen abajo a la derecha y los brillos no giran.
 
 /** Caligráfica de la placa (Damion, licencia OFL). */
-private val Damion = FontFamily(Font(R.font.damion))
+internal val Damion = FontFamily(Font(R.font.damion))
 
 /** Serigrafía negra sobre el aluminio. */
 private val Tinta = Color(0xFF17140F)

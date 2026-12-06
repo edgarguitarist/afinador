@@ -269,12 +269,14 @@ private fun Pantalla() {
         }
 
         // La fila de cuerdas ocupa siempre su sitio: en LIBRE queda vacía, para que el pedal no se recoloque.
-        Box(Modifier.fillMaxWidth().height(54.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(54.dp)) {
+            // Las teclas miden siempre lo que con seis cuerdas; si hay menos (ukelele), van centradas.
+            val anchoTecla = (maxWidth - 8.dp * 5) / 6
             if (afinacion != null) {
                 val total = afinacion.cuerdas.size
                 val parpadeo by rememberInfiniteTransition(label = "fijada")
                     .animateFloat(1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "fijada")
-                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     afinacion.cuerdas.forEachIndexed { i, cuerda ->
                         val hecha = i in afinadas
                         val sonando = lectura?.cuerda == i
@@ -283,7 +285,7 @@ private fun Pantalla() {
                         // Tecla con relieve: sombra en la caja, canto oscuro y cara con la luz arriba. Fijada, la cara baja
                         // dentro de su hueco, pero el contorno (y el borde claro) sigue midiendo lo mismo que las demás.
                         Box(
-                            Modifier.weight(1f).fillMaxHeight()
+                            Modifier.width(anchoTecla).fillMaxHeight()
                                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
                                     fija = if (fija == i) null else i
                                 }

@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: String?, abrirTemas: Boolean) {
     val prefs = LocalContext.current.let { remember { it.getSharedPreferences("afinador", Context.MODE_PRIVATE) } }
-    var temaId by remember { mutableStateOf(temaPedido ?: prefs.getString("tema", null) ?: TEMAS[0].id) }
+    var temaId by remember { mutableStateOf(temaPedido ?: prefs.getString("tema", null) ?: TEMA_DE_FABRICA) }
     var instId by remember { mutableStateOf(instrumentoPedido ?: prefs.getString("instrumento", null) ?: "guitar") }
     var afinId by remember(instId) { mutableStateOf(prefs.getString("afinacion-$instId", null)) }
     var a4 by remember { mutableIntStateOf(prefs.getInt("a4", 440)) }
@@ -190,7 +190,7 @@ private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: Stri
         alCalibrar = { calibrando = true },
         alCambiarTema = { eligiendoTema = true },
     )
-    (TEMAS.find { it.id == temaId } ?: TEMAS[0]).contenido(ui)
+    (TEMAS.find { it.id == temaId } ?: TEMAS.first { it.id == TEMA_DE_FABRICA }).contenido(ui)
 
     if (eligiendoTema) {
         Pedalera(

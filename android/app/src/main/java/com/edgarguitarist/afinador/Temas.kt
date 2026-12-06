@@ -41,9 +41,10 @@ import kotlin.math.pow
 /** Un tema: otra piel para el mismo afinador. Solo dibuja la [Ui] que recibe. */
 class Tema(val id: String, val nombre: String, val contenido: @Composable (Ui) -> Unit)
 
-/** Los temas disponibles; el primero es el de fábrica. */
+/** Los temas disponibles, en el orden de la pedalera. El de fábrica es [TEMA_DE_FABRICA]. */
+const val TEMA_DE_FABRICA = "pedal-mostaza"
+
 val TEMAS = listOf(
-    Tema("pedal-mostaza", "Pedal mostaza") { TemaPedal(it, PEDAL_MOSTAZA) },
     Tema("pedal-pisador", "Pedal de pisador") { TemaPisador(it) },
     Tema("caja-aluminio", "Caja de aluminio") { TemaAluminio(it) },
     Tema("digital-azul", "Multiefectos digital") { TemaDigital(it) },
@@ -56,6 +57,7 @@ val TEMAS = listOf(
     Tema("pedal-rosa", "Pedal rosa") { TemaPedal(it, PEDAL_ROSA) },
     Tema("pedal-crema", "Pedal crema") { TemaPedal(it, PEDAL_CREMA) },
     Tema("pedal-negro", "Pedal negro") { TemaPedal(it, PEDAL_NEGRO) },
+    Tema("pedal-mostaza", "Pedal mostaza") { TemaPedal(it, PEDAL_MOSTAZA) },
 )
 
 /**

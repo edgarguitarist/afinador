@@ -100,6 +100,7 @@ fun TemaLuces(ui: Ui) {
             ) {
                 Text("AFINADOR", color = Grabado, fontFamily = Bungee, fontSize = 26.sp, lineHeight = 28.sp, style = grabado)
                 Text("CROMÁTICO · 12 LUCES", color = GrabadoTenue, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp)
+                PistaTemas(GrabadoTenue)
             }
             Column(
                 Modifier.clip(RoundedCornerShape(6.dp))

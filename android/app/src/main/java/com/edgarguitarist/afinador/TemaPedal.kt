@@ -114,6 +114,7 @@ fun TemaPedal(ui: Ui, p: PaletaPedal) {
         ) {
             Text("AFINADOR", color = p.tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
             Text("CROMÁTICO · GUITARRA · UKELELE", color = p.tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
+            PistaTemas(p.tinta)
         }
 
         Row(Modifier.fillMaxWidth()) {

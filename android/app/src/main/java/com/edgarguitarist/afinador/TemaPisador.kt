@@ -113,6 +113,7 @@ fun TemaPisador(ui: Ui) {
         ) {
             Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = 1.sp)
             Text("CROMÁTICO · GUITARRA · UKELELE", color = TintaSuave, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp)
+            PistaTemas(TintaSuave)
         }
 
         // La fila de cuerdas ocupa siempre su sitio: en LIBRE queda vacía, para que nada se recoloque.

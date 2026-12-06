@@ -333,6 +333,7 @@ private fun Etiqueta(modifier: Modifier, ui: Ui) {
                 color = Blanco, fontFamily = Bungee, fontSize = 40.sp, lineHeight = 44.sp, maxLines = 1,
                 style = TextStyle(shadow = Shadow(VioletaOscuro, Offset(3f, 4f), 0f)),
             )
+            PistaTemas(Blanco, Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema))
             // Hueco fijo de dos renglones: el subtítulo, o el aviso si lo hay (sin mover el visor).
             Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
                 if (ui.aviso.isEmpty()) {

@@ -195,7 +195,10 @@ private fun Rejilla(modifier: Modifier, ui: Ui) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Placa(ui.alCambiarTema)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Placa(ui.alCambiarTema)
+            PistaTemas(Color(0xFF2A1C10), Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema))
+        }
         // El medidor manda: se lleva el alto que sobre, con su proporción; si falta alto, se estrecha y se ve tela.
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Medidor(Modifier.aspectRatio(1.5f), ui)

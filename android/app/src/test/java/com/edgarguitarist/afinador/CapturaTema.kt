@@ -35,7 +35,7 @@ class CapturaTema {
         RuntimeEnvironment.setFontScale(1.1f)
         // Las luces parpadean sin fin: con el reloj suelto, la captura esperaría a que «terminen» y no acabaría.
         regla.mainClock.autoAdvance = false
-        var vista by mutableStateOf(Triple(TEMAS[0], "reposo", "guitar"))
+        var vista by mutableStateOf(Triple(TEMAS.first(), "reposo", "guitar"))
         regla.setContent {
             val (tema, demo, instrumento) = vista
             key(tema.id, demo, instrumento) { tema.contenido(uiDeMuestra(demo, instrumento)) }

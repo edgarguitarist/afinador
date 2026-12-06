@@ -193,6 +193,7 @@ private fun Insignia(alTocar: () -> Unit) {
     ) {
         Text("AFINADOR", color = Crema, fontFamily = Bungee, fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 2.sp)
         Text("ESTROBOSCÓPICO · MOD. E-12", color = Color(0xFFC9A24A), fontFamily = Barlow, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 2.sp)
+        PistaTemas(Color(0xFFC9A24A), Modifier.padding(bottom = 2.dp))
     }
 }
 

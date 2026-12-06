@@ -6,7 +6,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -149,3 +154,11 @@ internal fun rememberGiro(selector: Selector): Giro {
         }
     return Giro(grados, gestos, abanico, posiciones)
 }
+
+/** La pista de que el rótulo se toca: va debajo de la marca de cada aparato, con su tinta. */
+@Composable
+internal fun PistaTemas(color: Color, modifier: Modifier = Modifier) = Text(
+    "CAMBIAR TEMA ›",
+    modifier.padding(top = 4.dp).border(1.dp, color.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp),
+    color = color, fontFamily = Barlow, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 2.sp, maxLines = 1,
+)

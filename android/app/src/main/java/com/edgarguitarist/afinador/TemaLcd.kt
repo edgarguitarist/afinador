@@ -235,6 +235,7 @@ private fun Marca(alCambiarTema: () -> Unit) {
         }
         Spacer(Modifier.height(3.dp))
         Text("CROMÁTICO · GUITARRA · UKELELE", color = TintaSuave, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 3.sp)
+        PistaTemas(TintaSuave)
     }
 }
 

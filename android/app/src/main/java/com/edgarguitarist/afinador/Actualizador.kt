@@ -64,7 +64,9 @@ object Actualizador {
             val assets = j.getJSONArray("assets")
             val a = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .firstOrNull { it.getString("name").endsWith(".apk") } ?: return@runCatching null
-            Nueva(version, j.optString("body").replace("**", "").replace("`", "").trim(),
+            // Las notas van en los dos idiomas, separadas por una línea «---»: español primero, inglés después.
+            val notas = j.optString("body").replace("**", "").replace("`", "").split(Regex("\\r?\\n-{3,}\\r?\\n"))
+            Nueva(version, t(notas[0], notas.getOrElse(1) { notas[0] }).trim(),
                 a.getString("browser_download_url"), a.optLong("size"))
         }.onFailure { Log.w(TAG, t("No se pudo consultar la versión nueva", "Could not check for a new version"), it) }.getOrNull()
     }

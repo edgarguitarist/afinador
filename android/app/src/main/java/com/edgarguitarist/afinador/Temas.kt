@@ -48,6 +48,7 @@ val TEMAS = listOf(
     Tema("caja-aluminio", "Caja de aluminio") { TemaAluminio(it) },
     Tema("digital-azul", "Multiefectos digital") { TemaDigital(it) },
     Tema("amplificador", "Amplificador") { TemaAmpli(it) },
+    Tema("lcd", "Pantalla pequeña") { TemaLcd(it) },
     Tema("pedal-lila", "Pedal lila") { TemaPedal(it, PEDAL_LILA) },
     Tema("pedal-celeste", "Pedal celeste") { TemaPedal(it, PEDAL_CELESTE) },
     Tema("pedal-rosa", "Pedal rosa") { TemaPedal(it, PEDAL_ROSA) },

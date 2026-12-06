@@ -97,13 +97,13 @@ fun TemaPisador(ui: Ui) {
                 Modifier.clip(RoundedCornerShape(6.dp))
                     .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = ui.alCalibrar)
                     .padding(horizontal = 12.dp, vertical = 5.dp),
-                color = TintaSuave, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
+                color = Tinta, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 2.sp,
             )
             Canvas(Modifier.size(16.dp)) { tornillo(metal, center, size.minDimension / 2, -61f) }
         }
 
         PanelDeControles(ui, metal)
-        Visor(Modifier.weight(0.4f).fillMaxWidth(), ui)
+        Visor(Modifier.weight(0.45f).fillMaxWidth(), ui)
 
         Column(
             Modifier.clip(RoundedCornerShape(8.dp))
@@ -124,7 +124,7 @@ fun TemaPisador(ui: Ui) {
             }
         }
 
-        Pisador(Modifier.weight(0.6f).fillMaxWidth(), ui, metal)
+        Pisador(Modifier.weight(0.55f).fillMaxWidth(), ui, metal)
     }
 }
 
@@ -152,9 +152,9 @@ private fun DrawScope.caja(radio: Float) {
         )
         // Grano de piel de naranja del esmalte: puntitos muy tenues, siempre los mismos.
         val rnd = java.util.Random(5)
-        repeat(700) {
+        repeat(1400) {
             val p = Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height)
-            drawCircle(if (it % 2 == 0) Color.White.copy(alpha = 0.06f) else LilaSombra.copy(alpha = 0.06f), 1.2f.dp.toPx(), p)
+            drawCircle(if (it % 2 == 0) Color.White.copy(alpha = 0.07f) else LilaSombra.copy(alpha = 0.05f), 0.8f.dp.toPx(), p)
         }
     }
     drawPath(forma, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent, LilaSombra.copy(alpha = 0.6f)), Offset.Zero, Offset(size.width, size.height)), style = Stroke(1.2f.dp.toPx()))
@@ -350,12 +350,12 @@ private fun Visor(modifier: Modifier, ui: Ui) {
             }
 
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text("−50", color = HieloApagado.copy(alpha = 1f).let { lerp(it, Hielo, 0.5f) }, fontFamily = Mono, fontSize = 13.sp)
+                Text("−50", color = Hielo.copy(alpha = 0.75f), fontFamily = Mono, fontSize = 13.sp)
                 Text(
                     ui.mensaje, color = tinta, fontFamily = Mono, fontSize = 14.sp,
                     style = TextStyle(shadow = Shadow(tinta, Offset.Zero, 8f)),
                 )
-                Text("+50", color = lerp(HieloApagado, Hielo, 0.5f), fontFamily = Mono, fontSize = 13.sp)
+                Text("+50", color = Hielo.copy(alpha = 0.75f), fontFamily = Mono, fontSize = 13.sp)
             }
         }
     }
@@ -471,7 +471,7 @@ private fun Pisador(modifier: Modifier, ui: Ui, metal: ImageBitmap) {
                     drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent), campo.top, campo.top + 10.dp.toPx()))
                     drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent), campo.left, campo.left + 7.dp.toPx()))
                     // La luz cae de arriba a la izquierda sobre toda la placa.
-                    drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent, Color.Black.copy(alpha = 0.35f)), Offset.Zero, Offset(placa.width, placa.height)))
+                    drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.22f)), Offset.Zero, Offset(placa.width, placa.height)))
                 }
                 drawPath(forma, Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.White.copy(alpha = 0.16f)), Offset(0f, campo.top), Offset(placa.width * 0.3f, campo.bottom)), style = Stroke(1.5f.dp.toPx()))
             }

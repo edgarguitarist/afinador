@@ -35,7 +35,7 @@ difusa = np.clip(n @ L, 0, 1)
 H = L + np.array([0, 0, 1.0]); H /= np.linalg.norm(H)
 brillo = np.clip(n @ H, 0, 1) ** 18          # goma: brillo ancho y apagado
 
-v = 0.045 + 0.13 * difusa + 0.06 * brillo
+v = 0.06 + 0.17 * difusa + 0.07 * brillo
 v *= np.where(lomo > 0, 1.0, 0.7)            # fondo del surco: le llega menos luz
 v *= 1 + ruido(18) * 0.10                    # manchas de uso, muy suaves
 v += rng.normal(scale=0.005, size=v.shape)

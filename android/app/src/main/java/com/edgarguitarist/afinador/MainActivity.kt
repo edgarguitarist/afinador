@@ -52,9 +52,10 @@ class MainActivity : ComponentActivity() {
         //   am start -n <paquete>/com.edgarguitarist.afinador.MainActivity --es tema <id> --es demo afinando
         // demo: reposo | afinando | afinada | pausa.   instrumento: guitar | ukulele | chromatic.
         val demo = intent.getStringExtra("demo")
+        val abrirTemas = intent.getBooleanExtra("temas", false) // para capturar la pedalera
         setContent {
             MaterialTheme(darkColorScheme(primary = Ambar, background = Mesa, surface = Panel, onSurface = Hueso)) {
-                Pantalla(intent.getStringExtra("tema"), demo, intent.getStringExtra("instrumento"))
+                Pantalla(intent.getStringExtra("tema"), demo, intent.getStringExtra("instrumento"), abrirTemas)
                 if (demo == null) AvisoActualizacion()
             }
         }
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
 /** La lógica del afinador: escucha, guarda preferencias y le entrega al tema elegido una [Ui] que pintar. */
 @Composable
-private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: String?) {
+private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: String?, abrirTemas: Boolean) {
     val prefs = LocalContext.current.let { remember { it.getSharedPreferences("afinador", Context.MODE_PRIVATE) } }
     var temaId by remember { mutableStateOf(temaPedido ?: prefs.getString("tema", null) ?: TEMAS[0].id) }
     var instId by remember { mutableStateOf(instrumentoPedido ?: prefs.getString("instrumento", null) ?: "guitar") }
@@ -75,6 +76,7 @@ private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: Stri
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
     var calibrando by remember { mutableStateOf(false) }
+    var eligiendoTema by remember { mutableStateOf(abrirTemas) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -186,13 +188,21 @@ private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: Stri
             if (activo) activo = false else permiso.launch(Manifest.permission.RECORD_AUDIO)
         },
         alCalibrar = { calibrando = true },
-        // shortcut: pasa al tema siguiente; lo sustituye la pedalera (selector con miniaturas).
-        alCambiarTema = {
-            temaId = TEMAS[(TEMAS.indexOfFirst { it.id == temaId } + 1) % TEMAS.size].id
-            prefs.edit().putString("tema", temaId).apply()
-        },
+        alCambiarTema = { eligiendoTema = true },
     )
     (TEMAS.find { it.id == temaId } ?: TEMAS[0]).contenido(ui)
+
+    if (eligiendoTema) {
+        Pedalera(
+            actual = temaId,
+            alElegir = {
+                temaId = it
+                prefs.edit().putString("tema", it).apply()
+                eligiendoTema = false
+            },
+            alCerrar = { eligiendoTema = false },
+        )
+    }
 
     if (calibrando) {
         fun calibrar(valor: Int) {

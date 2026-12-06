@@ -1,6 +1,41 @@
 package com.edgarguitarist.afinador
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Un tema: otra piel para el mismo afinador. Solo dibuja la [Ui] que recibe. */
 class Tema(val id: String, val nombre: String, val contenido: @Composable (Ui) -> Unit)
@@ -8,4 +43,79 @@ class Tema(val id: String, val nombre: String, val contenido: @Composable (Ui) -
 /** Los temas disponibles; el primero es el de fábrica. */
 val TEMAS = listOf(
     Tema("pedal-mostaza", "Pedal mostaza") { TemaPedal(it, PEDAL_MOSTAZA) },
+    Tema("pedal-lila", "Pedal lila") { TemaPedal(it, PEDAL_LILA) },
+    Tema("pedal-celeste", "Pedal celeste") { TemaPedal(it, PEDAL_CELESTE) },
+    Tema("pedal-rosa", "Pedal rosa") { TemaPedal(it, PEDAL_ROSA) },
+    Tema("pedal-crema", "Pedal crema") { TemaPedal(it, PEDAL_CREMA) },
+    Tema("pedal-negro", "Pedal negro") { TemaPedal(it, PEDAL_NEGRO) },
 )
+
+/** Una [Ui] de muestra para las miniaturas: guitarra estándar, la segunda cuerda sonando un poco grave. */
+private fun uiDeMuestra(): Ui {
+    val afinacion = INSTRUMENTOS[0].afinaciones[0]
+    val cuerdas = afinacion.cuerdas
+    val nada: (Int) -> Unit = {}
+    return Ui(
+        lectura = Lectura(cuerdas[1].nota, -12.0, -12.0, 109.2, 1, false),
+        activo = true, modo = "AUTO", a4 = 440,
+        instrumento = Selector("INSTRUMENTO", listOf("GUITARRA", "UKELELE", "LIBRE"), 0, nada),
+        afinacion = Selector("AFINACIÓN", INSTRUMENTOS[0].afinaciones.map { it.nombre.substringBefore(" (").uppercase() }, 0, nada),
+        teclas = cuerdas.mapIndexed { i, c -> Tecla(c.nota.trimEnd { it.isDigit() }, c.nota, cuerdas.size - i, i == 0, i == 1, false) },
+        aviso = "", alFijar = nada, alPausar = {}, alCalibrar = {}, alCambiarTema = {},
+    )
+}
+
+/** La pedalera: todos los temas en miniatura, dibujados de verdad, para elegir uno. */
+@Composable
+fun Pedalera(actual: String, alElegir: (String) -> Unit, alCerrar: () -> Unit) {
+    BackHandler(onBack = alCerrar)
+    val muestra = remember { uiDeMuestra() }
+    val pantalla = LocalConfiguration.current
+    Column(Modifier.fillMaxSize().background(Mesa).safeDrawingPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+            Arrangement.SpaceBetween, Alignment.CenterVertically,
+        ) {
+            Text("TEMAS", color = Hueso, fontFamily = Bungee, fontSize = 26.sp)
+            Text(
+                "CERRAR",
+                Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = alCerrar).padding(12.dp),
+                color = Ambar, fontFamily = Barlow, fontSize = 15.sp, letterSpacing = 2.sp,
+            )
+        }
+        LazyVerticalGrid(
+            GridCells.Fixed(3), Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items(TEMAS, key = { it.id }) { tema ->
+                val elegido = tema.id == actual
+                val forma = RoundedCornerShape(10.dp)
+                Column(
+                    Modifier.clip(forma).clickable(role = Role.Button) { alElegir(tema.id) }
+                        .semantics { contentDescription = tema.nombre + if (elegido) ", en uso" else "" },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    // El tema entero, a tamaño de pantalla, encogido hasta caber en la casilla.
+                    BoxWithConstraints(
+                        Modifier.fillMaxWidth().aspectRatio(pantalla.screenWidthDp.toFloat() / pantalla.screenHeightDp)
+                            .clip(forma).border(if (elegido) 3.dp else 1.dp, if (elegido) Ambar else Color(0xFF3A3630), forma),
+                    ) {
+                        val escala = maxWidth / pantalla.screenWidthDp.dp
+                        Box(
+                            Modifier.requiredSize(pantalla.screenWidthDp.dp, pantalla.screenHeightDp.dp)
+                                .graphicsLayer { scaleX = escala; scaleY = escala }
+                                .clearAndSetSemantics {},
+                        ) { tema.contenido(muestra) }
+                        // Una lámina encima: los toques eligen el tema, no mueven sus perillas.
+                        Box(Modifier.matchParentSize().clickable(role = Role.Button) { alElegir(tema.id) })
+                    }
+                    Text(
+                        tema.nombre.uppercase(), color = if (elegido) Ambar else Hueso, fontFamily = Barlow,
+                        fontSize = 13.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center, lineHeight = 15.sp,
+                    )
+                }
+            }
+        }
+    }
+}

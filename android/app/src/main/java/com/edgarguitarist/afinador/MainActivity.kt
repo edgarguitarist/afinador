@@ -541,7 +541,7 @@ private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
     }
 }
 
-private const val ESTILO_PERILLA = 1
+private const val ESTILO_PERILLA = 2
 
 private fun DrawScope.lobulos(n: Int, radio: Float, hondo: Float, filo: Int) = Path().apply {
     for (k in 0 until 180) {
@@ -581,8 +581,22 @@ private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
     )
     val oro = Color(0xFFF7E6B4) to Color(0xFFB08A42)
     val plata = Color(0xFFF4F4F2) to Color(0xFF8B8B87)
+    // Falda negra de ocho lóbulos; devuelve tras pintarla para que cada variante ponga su centro.
+    fun faldaDeOcho(hondo: Float, filo: Int) {
+        val falda = lobulos(8, 45 * u, hondo, filo)
+        sombra(falda)
+        rotate(giro) {
+            drawPath(falda, Color(0xFF0A0A0A))
+            drawPath(lobulos(8, 41 * u, hondo, filo), Color(0xFF1D1D1D))
+        }
+        brillo(36f)
+    }
+    fun domo(radio: Float) = drawCircle(
+        Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-10 * u, -12 * u), 44 * u),
+        radio * u,
+    )
     when (estilo) {
-        1, 2 -> { // engranaje de seis lóbulos, tapa de metal torneado
+        0 -> { // la que lleva hoy la app: engranaje de seis lóbulos con tapa dorada
             val falda = lobulos(6, 45 * u, 0.16f, 2)
             sombra(falda)
             rotate(giro) {
@@ -591,67 +605,45 @@ private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
             }
             brillo(36f)
             drawCircle(Color(0xFF050505), 30 * u)
-            val (claro, oscuro) = if (estilo == 1) oro else plata
-            torneado(26 * u, claro, oscuro)
+            torneado(26 * u, oro.first, oro.second)
             marca(Hueso, 43f, 29f)
         }
-        3 -> { // pico de pollo, de amplificador
-            sombraRedonda(31f)
-            drawCircle(Color(0xFF0C0C0C), 31 * u)
-            drawCircle(Color(0xFF2E2E2E), 31 * u, style = Stroke(1.5f * u))
-            val pico = Path().apply {
-                moveTo(center.x - 5 * u, center.y - 46 * u)
-                lineTo(center.x + 5 * u, center.y - 46 * u)
-                lineTo(center.x + 19 * u, center.y + 2 * u)
-                lineTo(center.x - 19 * u, center.y + 2 * u)
-                close()
-            }
-            rotate(giro) {
-                drawPath(pico, Color(0xFF1B1B1B))
-                drawCircle(Color(0xFF1B1B1B), 20 * u, center + Offset(0f, 6 * u))
-                drawLine(Hueso, Offset(center.x, center.y - 43 * u), Offset(center.x, center.y + 20 * u), 3 * u, StrokeCap.Round)
-            }
-            brillo(22f)
+        1, 2 -> { // ocho muescas con tapa de metal torneado
+            faldaDeOcho(0.1f, 4)
+            drawCircle(Color(0xFF050505), 29 * u)
+            val (claro, oscuro) = if (estilo == 1) oro else plata
+            torneado(25 * u, claro, oscuro)
+            marca(Hueso, 43f, 28f, 4f)
         }
-        4 -> { // metal moleteado
-            sombraRedonda(41f)
-            drawCircle(Color(0xFF6E6E6A), 41 * u)
-            rotate(giro) {
-                for (k in 0 until 60) rotate(k * 6f) {
-                    drawLine(Color(0xFFE9E9E6), Offset(center.x, center.y - 40.5f * u), Offset(center.x, center.y - 34 * u), 1.6f * u)
-                }
-            }
-            drawCircle(Color(0xFF3C3C39), 34 * u)
-            torneado(32 * u, plata.first, plata.second)
-            marca(Color(0xFF151515), 30f, 12f, 4f)
-        }
-        5 -> { // baquelita negra lisa, con falda
-            sombraRedonda(45f)
-            drawCircle(Color(0xFF0B0B0B), 45 * u)
-            drawCircle(Color(0xFF2C2C2C), 45 * u, style = Stroke(1.2f * u))
+        3 -> { // ocho muescas, centro negro con aro dorado
+            faldaDeOcho(0.1f, 4)
+            drawCircle(Color(0xFF050505), 28 * u)
             drawCircle(
-                Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-10 * u, -12 * u), 44 * u),
-                33 * u,
+                Brush.radialGradient(listOf(Color(0xFF3C3C3C), Color(0xFF0B0B0B)), center + Offset(-6 * u, -8 * u), 30 * u),
+                25 * u,
             )
+            drawCircle(Color(0xFFC9A55A), 25 * u, style = Stroke(1.6f * u))
+            marca(Hueso, 43f, 28f, 4f)
+        }
+        4 -> { // ocho muescas, toda negra
+            faldaDeOcho(0.1f, 4)
+            domo(30f)
+            drawCircle(Color.White.copy(alpha = 0.12f), 30 * u, style = Stroke(1.2f * u))
+            marca(Hueso, 43f, 10f, 4f)
+        }
+        5 -> { // lisa con ocho muescas finas en la falda
+            faldaDeOcho(0.07f, 10)
+            domo(33f)
             drawCircle(Color(0xFF191919), 24 * u)
             drawCircle(Color.White.copy(alpha = 0.14f), 24 * u, style = Stroke(1.2f * u))
             marca(Hueso, 43f, 14f, 4f)
         }
-        else -> { // baquelita crema de ocho lóbulos
-            val falda = lobulos(8, 45 * u, 0.1f, 4)
-            sombra(falda)
-            rotate(giro) {
-                drawPath(falda, Color(0xFFCDBE96))
-                drawPath(lobulos(8, 41 * u, 0.1f, 4), Color(0xFFEFE4C6))
-            }
-            brillo(34f)
-            drawCircle(Color(0xFF8A7A52), 27 * u)
-            drawCircle(
-                Brush.radialGradient(listOf(Color(0xFF3A2A12), Color(0xFF140D04)), center + Offset(-6 * u, -8 * u), 30 * u),
-                25 * u,
-            )
-            drawCircle(Color(0xFFC9A55A), 25 * u, style = Stroke(1.5f * u))
-            marca(Color(0xFF2A1C08), 43f, 28f, 4f)
+        else -> { // lisa con ocho muescas finas y tapa dorada
+            faldaDeOcho(0.07f, 10)
+            domo(33f)
+            drawCircle(Color(0xFF050505), 25 * u)
+            torneado(22 * u, oro.first, oro.second)
+            marca(Hueso, 43f, 25f, 4f)
         }
     }
 }
@@ -660,8 +652,8 @@ private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
 @Composable
 private fun Galeria() {
     val nombres = listOf(
-        "1 · Engranaje dorado", "2 · Engranaje plateado", "3 · Pico de pollo",
-        "4 · Metal moleteado", "5 · Baquelita lisa", "6 · Baquelita crema",
+        "1 · Tapa dorada", "2 · Tapa plateada", "3 · Centro negro, aro dorado",
+        "4 · Toda negra", "5 · Lisa, muescas finas", "6 · Lisa, tapa dorada",
     )
     Column(
         Modifier.fillMaxSize().background(Mostaza).safeDrawingPadding().padding(16.dp),

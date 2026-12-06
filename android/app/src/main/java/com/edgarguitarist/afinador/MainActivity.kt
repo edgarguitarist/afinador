@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -92,6 +93,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -427,7 +429,7 @@ private fun Perilla(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(titulo, color = Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 3.sp)
         Canvas(
-            Modifier.size(112.dp)
+            Modifier.size(116.dp)
                 .semantics { contentDescription = "$titulo: $etiqueta" }
                 .clickable(
                     remember { MutableInteractionSource() }, indication = null,
@@ -446,34 +448,48 @@ private fun Perilla(
                     }
                 },
         ) {
-            val u = size.width / 112f
+            val u = size.width / 116f
             for (i in 0 until posiciones) {
                 val a = Math.toRadians(angulo(i).toDouble())
                 drawCircle(
                     if (i == elegida) Tinta else Color(0xFF9A7212), (if (i == elegida) 4f else 3f) * u,
-                    Offset(center.x + 50 * u * sin(a).toFloat(), center.y - 50 * u * cos(a).toFloat()),
+                    Offset(center.x + 53 * u * sin(a).toFloat(), center.y - 53 * u * cos(a).toFloat()),
                 )
             }
-            drawCircle(Sombra, 42 * u, center + Offset(0f, 5 * u))
-            drawCircle(Color(0xFF101010), 42 * u)
-            rotate(giro) {
-                // Estrías de la falda y la marca blanca que apunta a la posición.
-                for (k in 0 until 24) rotate(k * 15f) {
-                    drawLine(Color(0xFF333333), Offset(center.x, center.y - 41 * u), Offset(center.x, center.y - 33 * u), 2 * u)
+            // Falda de baquelita: ocho lóbulos anchos separados por muescas, como un engranaje romo.
+            val falda = Path().apply {
+                for (k in 0 until 180) {
+                    val t = Math.toRadians(k * 2.0)
+                    val radio = 45 * u * (1 - 0.14f * abs(sin(4 * t)).pow(4).toFloat())
+                    val x = center.x + radio * sin(t).toFloat()
+                    val y = center.y - radio * cos(t).toFloat()
+                    if (k == 0) moveTo(x, y) else lineTo(x, y)
                 }
-                drawLine(Hueso, Offset(center.x, center.y - 40 * u), Offset(center.x, center.y - 31 * u), 4 * u, StrokeCap.Round)
+                close()
             }
-            // La tapa metálica no gira con la luz: el brillo se queda arriba a la izquierda.
+            translate(0f, 3.5f * u) { rotate(giro, center) { drawPath(falda, Sombra) } }
+            rotate(giro) { drawPath(falda, Color(0xFF131313)) }
+            // El brillo no gira con la perilla: la luz viene de arriba a la izquierda.
             drawCircle(
                 Brush.radialGradient(
-                    listOf(Color(0xFFFFF8E1), Color(0xFFEBD396), Color(0xFFB58E45)),
-                    center + Offset(-9 * u, -11 * u), 38 * u,
+                    listOf(Color.White.copy(alpha = 0.28f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u,
+                ),
+                38 * u,
+            )
+            drawCircle(Color(0xFF070707), 31 * u)
+            val d = Offset(20 * u, 20 * u)
+            drawCircle(
+                Brush.linearGradient(
+                    0f to Color(0xFFFFF7DC), 0.25f to Color(0xFFC6A054), 0.45f to Color(0xFFF6E2A8),
+                    0.7f to Color(0xFFA9843A), 1f to Color(0xFFE8CC86),
+                    start = center - d, end = center + d,
                 ),
                 27 * u,
             )
-            drawCircle(Color(0xFF6E5420), 27 * u, style = Stroke(1.2f * u))
+            drawCircle(Color(0xFF5E4718), 27 * u, style = Stroke(1.2f * u))
+            drawCircle(Color.White.copy(alpha = 0.5f), 25 * u, style = Stroke(0.8f * u))
             rotate(giro) {
-                drawLine(Color(0xFF1A1206), Offset(center.x, center.y - 25 * u), Offset(center.x, center.y - 9 * u), 3.5f * u, StrokeCap.Round)
+                drawLine(Hueso, Offset(center.x, center.y - 43 * u), Offset(center.x, center.y - 29 * u), 3.5f * u, StrokeCap.Round)
             }
         }
         Text(

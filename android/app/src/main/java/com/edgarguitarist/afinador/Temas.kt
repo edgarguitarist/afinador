@@ -54,6 +54,7 @@ val TEMAS = listOf(
     Tema("pedal-crema", "Pedal crema") { TemaPedal(it, PEDAL_CREMA) },
     Tema("pedal-negro", "Pedal negro") { TemaPedal(it, PEDAL_NEGRO) },
     Tema("luces", "Solo luces") { TemaLuces(it) },
+    Tema("estrobo", "Estrobo") { TemaEstrobo(it) },
 )
 
 /**

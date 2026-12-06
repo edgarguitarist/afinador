@@ -60,6 +60,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -483,38 +484,49 @@ private fun Perilla(
     }
 }
 
-/** El interruptor de pie, con un micrófono grabado: pausa o reanuda la escucha. La luz roja parpadea al escuchar. */
+/** El interruptor de pie, de metal: arandela, tuerca hexagonal y botón. Pausa o reanuda la escucha. */
 @Composable
 private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
     Canvas(
-        Modifier.size(88.dp).clip(CircleShape)
+        Modifier.size(96.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClick = alPisar)
             .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
     ) {
         val r = size.minDimension / 2
-        drawCircle(Color(0xFF2A2A28), r)
-        drawCircle(
-            Brush.radialGradient(
-                listOf(Color.White, Color(0xFFD9D9D6), Color(0xFF8F8F8A), Color(0xFF5E5E59)),
-                Offset(size.width * 0.38f, size.height * 0.3f), r * 1.3f,
-            ),
-            r * 0.86f,
-        )
-        // Grabado: el dibujo en sombra y, un pelo más abajo, su brillo; así parece hundido en el metal.
-        fun microfono(color: Color, baja: Float) {
-            val c = center + Offset(0f, baja)
-            val trazo = Stroke(r * 0.075f, cap = StrokeCap.Round)
-            drawRoundRect(
-                color, Offset(c.x - r * 0.14f, c.y - r * 0.44f), Size(r * 0.28f, r * 0.5f), CornerRadius(r * 0.14f),
+        // Cromo: bandas claras y oscuras atravesando la pieza, cada una con su inclinación.
+        fun cromo(grados: Double): Brush {
+            val d = Offset(cos(Math.toRadians(grados)).toFloat(), sin(Math.toRadians(grados)).toFloat()) * r
+            return Brush.linearGradient(
+                0f to Color(0xFFF6F6F4), 0.22f to Color(0xFF8A8A86), 0.42f to Color(0xFFEDEDEA),
+                0.62f to Color(0xFF74746F), 0.82f to Color(0xFFDFDFDC), 1f to Color(0xFF8E8E8A),
+                start = center - d, end = center + d,
             )
-            drawArc(
-                color, 0f, 180f, false, Offset(c.x - r * 0.26f, c.y - r * 0.34f), Size(r * 0.52f, r * 0.52f), style = trazo,
-            )
-            drawLine(color, Offset(c.x, c.y + r * 0.18f), Offset(c.x, c.y + r * 0.38f), trazo.width, StrokeCap.Round)
-            drawLine(color, Offset(c.x - r * 0.16f, c.y + r * 0.38f), Offset(c.x + r * 0.16f, c.y + r * 0.38f), trazo.width, StrokeCap.Round)
         }
-        microfono(Color.White.copy(alpha = 0.45f), r * 0.03f)
-        microfono(Color.Black.copy(alpha = 0.3f), 0f)
+
+        drawCircle(Color(0xFF3B2A06), r)                       // sombra sobre la caja
+        drawCircle(cromo(50.0), r * 0.95f)                     // arandela
+        drawCircle(Color(0xFF4A4A46), r * 0.95f, style = Stroke(r * 0.03f))
+        val tuerca = Path().apply {
+            for (k in 0 until 6) {
+                val a = Math.toRadians(60.0 * k + 30)
+                val x = center.x + r * 0.78f * cos(a).toFloat()
+                val y = center.y + r * 0.78f * sin(a).toFloat()
+                if (k == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        }
+        drawPath(tuerca, cromo(140.0))
+        drawPath(tuerca, Color(0xFF3F3F3B), style = Stroke(r * 0.03f))
+        drawCircle(Color(0xFF2B2B28), r * 0.56f)               // cuello del botón
+        drawCircle(cromo(20.0), r * 0.52f)
+        drawCircle(                                            // tapa pulida, con el brillo arriba a la izquierda
+            Brush.radialGradient(
+                listOf(Color.White, Color(0xFFDCDCD9), Color(0xFF9B9B97), Color(0xFF6A6A66)),
+                center + Offset(-r * 0.14f, -r * 0.17f), r * 0.6f,
+            ),
+            r * 0.44f,
+        )
+        drawCircle(Color.White.copy(alpha = 0.55f), r * 0.44f, style = Stroke(r * 0.02f))
     }
     val parpadeo by rememberInfiniteTransition(label = "escucha")
         .animateFloat(1f, 0.2f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "escucha")

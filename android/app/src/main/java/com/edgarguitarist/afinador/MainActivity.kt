@@ -148,8 +148,8 @@ private fun Pantalla() {
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
     var calibrando by remember { mutableStateOf(false) }
-    // Temporal: mientras se elige perilla, tocar el título pasa a la siguiente de las cuatro candidatas.
-    var perilla by remember { mutableIntStateOf(prefs.getInt("perilla3", 1)) }
+    // Temporal: mientras se elige interruptor, tocar el título pasa al siguiente de los seis candidatos.
+    var boton by remember { mutableIntStateOf(prefs.getInt("boton", 1)) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -239,20 +239,20 @@ private fun Pantalla() {
         )
 
         Column(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Probar la siguiente perilla") {
-                perilla = perilla % 4 + 1
-                prefs.edit().putInt("perilla3", perilla).apply()
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Probar el siguiente interruptor") {
+                boton = boton % 6 + 1
+                prefs.edit().putInt("boton", boton).apply()
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
-            Text("PERILLA $perilla DE 4 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
+            Text("BOTÓN $boton DE 6 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
         }
 
         Row(Modifier.fillMaxWidth()) {
             val ids = INSTRUMENTOS.map { it.id } + CROMATICO
             Perilla(
-                Modifier.weight(1f), perilla, "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
+                Modifier.weight(1f), "INSTRUMENTO", ids.size, ids.indexOf(instId).coerceAtLeast(0),
                 instrumento?.nombre?.uppercase() ?: "LIBRE",
             ) {
                 instId = ids[it]
@@ -260,7 +260,7 @@ private fun Pantalla() {
             }
             val afinaciones = instrumento?.afinaciones.orEmpty()
             Perilla(
-                Modifier.weight(1f), perilla, "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
+                Modifier.weight(1f), "AFINACIÓN", maxOf(1, afinaciones.size), afinaciones.indexOf(afinacion).coerceAtLeast(0),
                 afinacion?.nombre?.substringBefore(" (")?.uppercase() ?: "CUALQUIER NOTA",
             ) {
                 afinaciones.getOrNull(it)?.let { nueva ->
@@ -317,7 +317,7 @@ private fun Pantalla() {
             }
         }
 
-        Interruptor(activo) {
+        Interruptor(boton, activo) {
             aviso = ""
             if (activo) activo = false else permiso.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -437,7 +437,7 @@ private fun Visor(modifier: Modifier, lectura: Lectura?, activo: Boolean, modo: 
  */
 @Composable
 private fun Perilla(
-    modifier: Modifier, estilo: Int, titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit,
+    modifier: Modifier, titulo: String, posiciones: Int, elegida: Int, etiqueta: String, alElegir: (Int) -> Unit,
 ) {
     val abanico = minOf(240f, 60f * (posiciones - 1))
     fun angulo(i: Int) = if (posiciones < 2) 0f else -abanico / 2 + abanico * i / (posiciones - 1)
@@ -480,7 +480,7 @@ private fun Perilla(
                     Offset(center.x + 53 * u * sin(a).toFloat(), center.y - 53 * u * cos(a).toFloat()),
                 )
             }
-            dibujarPerilla(estilo, giro, u)
+            dibujarPerilla(giro, u)
         }
         Text(
             etiqueta,
@@ -492,47 +492,13 @@ private fun Perilla(
 
 /** El interruptor de pie, de metal: arandela, tuerca hexagonal y botón. Pausa o reanuda la escucha. */
 @Composable
-private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
+private fun Interruptor(estilo: Int, activo: Boolean, alPisar: () -> Unit) {
     Canvas(
         Modifier.size(96.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClick = alPisar)
             .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
     ) {
-        val r = size.minDimension / 2
-        // Cromo: bandas claras y oscuras atravesando la pieza, cada una con su inclinación.
-        fun cromo(grados: Double): Brush {
-            val d = Offset(cos(Math.toRadians(grados)).toFloat(), sin(Math.toRadians(grados)).toFloat()) * r
-            return Brush.linearGradient(
-                0f to Color(0xFFF6F6F4), 0.22f to Color(0xFF8A8A86), 0.42f to Color(0xFFEDEDEA),
-                0.62f to Color(0xFF74746F), 0.82f to Color(0xFFDFDFDC), 1f to Color(0xFF8E8E8A),
-                start = center - d, end = center + d,
-            )
-        }
-
-        drawCircle(Color(0xFF3B2A06), r)                       // sombra sobre la caja
-        drawCircle(cromo(50.0), r * 0.95f)                     // arandela
-        drawCircle(Color(0xFF4A4A46), r * 0.95f, style = Stroke(r * 0.03f))
-        val tuerca = Path().apply {
-            for (k in 0 until 6) {
-                val a = Math.toRadians(60.0 * k + 30)
-                val x = center.x + r * 0.78f * cos(a).toFloat()
-                val y = center.y + r * 0.78f * sin(a).toFloat()
-                if (k == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            close()
-        }
-        drawPath(tuerca, cromo(140.0))
-        drawPath(tuerca, Color(0xFF3F3F3B), style = Stroke(r * 0.03f))
-        drawCircle(Color(0xFF2B2B28), r * 0.56f)               // cuello del botón
-        drawCircle(cromo(20.0), r * 0.52f)
-        drawCircle(                                            // tapa pulida, con el brillo arriba a la izquierda
-            Brush.radialGradient(
-                listOf(Color.White, Color(0xFFDCDCD9), Color(0xFF9B9B97), Color(0xFF6A6A66)),
-                center + Offset(-r * 0.14f, -r * 0.17f), r * 0.6f,
-            ),
-            r * 0.44f,
-        )
-        drawCircle(Color.White.copy(alpha = 0.55f), r * 0.44f, style = Stroke(r * 0.02f))
+        dibujarInterruptor(estilo, activo)
     }
     val parpadeo by rememberInfiniteTransition(label = "escucha")
         .animateFloat(1f, 0.2f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "escucha")
@@ -558,57 +524,108 @@ private fun DrawScope.lobulos(n: Int, radio: Float, hondo: Float, filo: Int) = P
     close()
 }
 
-/** Metal torneado: base con brillo y dos pares de reflejos en abanico, de borde suave. */
-private fun DrawScope.torneado(radio: Float, claro: Color, oscuro: Color) {
-    drawCircle(Brush.radialGradient(listOf(claro, oscuro), center, radio * 1.15f), radio)
-    val caja = Offset(center.x - radio, center.y - radio)
-    val lado = Size(radio * 2, radio * 2)
-    for (i in 1..6) {
-        for (a in listOf(-135f, 45f)) drawArc(Color.White.copy(alpha = 0.085f), a - 7f * i, 14f * i, true, caja, lado)
-        for (a in listOf(-45f, 135f)) drawArc(Color.Black.copy(alpha = 0.05f), a - 7f * i, 14f * i, true, caja, lado)
-    }
-    drawCircle(Color.Black.copy(alpha = 0.45f), radio, style = Stroke(radio * 0.045f))
-    drawCircle(Color.White.copy(alpha = 0.5f), radio * 0.93f, style = Stroke(radio * 0.03f))
-}
-
-/** Las cuatro perillas candidatas. [u] es la unidad de dibujo: el lienzo mide 116 u de lado. */
-private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
-    fun marca(color: Color, desde: Float, hasta: Float, ancho: Float = 3.5f) = rotate(giro) {
-        drawLine(color, Offset(center.x, center.y - desde * u), Offset(center.x, center.y - hasta * u), ancho * u, StrokeCap.Round)
-    }
-    fun sombra(forma: Path) = translate(0f, 3.5f * u) { rotate(giro, center) { drawPath(forma, Sombra) } }
-    fun sombraRedonda(radio: Float) = drawCircle(Sombra, radio * u, center + Offset(0f, 3.5f * u))
-    // El brillo no gira con la perilla: la luz viene de arriba a la izquierda.
-    fun brillo(radio: Float) = drawCircle(
-        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u),
-        radio * u,
-    )
-    // Candidatas: base redonda y lisa pegada al pedal, y encima un cuerpo más pequeño con muescas.
-    // 1-3: 8, 10 y 12 muescas con tapa plateada; 4: 8 muescas, toda negra.
-    val muescas = intArrayOf(8, 10, 12, 8)[(estilo - 1).coerceIn(0, 3)]
-    val hondo = if (muescas == 8) 0.1f else 0.085f
-    sombraRedonda(46f)
+/**
+ * La perilla: una base redonda y lisa pegada al pedal y, encima, el cuerpo de ocho muescas, que es lo que gira.
+ * [u] es la unidad de dibujo: el lienzo mide 116 u de lado.
+ */
+private fun DrawScope.dibujarPerilla(giro: Float, u: Float) {
+    drawCircle(Sombra, 46 * u, center + Offset(0f, 3.5f * u))
     drawCircle(Color(0xFF080808), 46 * u)
     drawCircle(Color(0xFF191919), 44 * u)
     drawCircle(Color.White.copy(alpha = 0.09f), 44 * u, style = Stroke(u))
-    val cuerpo = lobulos(muescas, 38 * u, hondo, 4)
+    val cuerpo = lobulos(8, 38 * u, 0.1f, 4)
     translate(0f, 2.5f * u) { rotate(giro, center) { drawPath(cuerpo, Color.Black.copy(alpha = 0.6f)) } }
     rotate(giro) {
         drawPath(cuerpo, Color(0xFF0B0B0B))
-        drawPath(lobulos(muescas, 35 * u, hondo, 4), Color(0xFF262626))
+        drawPath(lobulos(8, 35 * u, 0.1f, 4), Color(0xFF262626))
     }
-    brillo(32f)
-    if (estilo != 4) {
-        drawCircle(Color(0xFF050505), 26 * u)
-        torneado(22.5f * u, Color(0xFFF4F4F2), Color(0xFF8B8B87))
-        marca(Hueso, 36.5f, 25f, 4f)
-    } else {
-        drawCircle(
-            Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-8 * u, -10 * u), 38 * u),
-            26 * u,
-        )
-        drawCircle(Color.White.copy(alpha = 0.12f), 26 * u, style = Stroke(1.2f * u))
-        marca(Hueso, 36.5f, 9f, 4f)
+    // El brillo no gira con la perilla: la luz viene de arriba a la izquierda.
+    drawCircle(
+        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u),
+        32 * u,
+    )
+    drawCircle(
+        Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-8 * u, -10 * u), 38 * u),
+        26 * u,
+    )
+    drawCircle(Color.White.copy(alpha = 0.12f), 26 * u, style = Stroke(1.2f * u))
+    rotate(giro) {
+        drawLine(Hueso, Offset(center.x, center.y - 36.5f * u), Offset(center.x, center.y - 9 * u), 4 * u, StrokeCap.Round)
+    }
+}
+
+private val CROMO = listOf(0xFFF6F6F4, 0xFF8A8A86, 0xFFEDEDEA, 0xFF74746F, 0xFFDFDFDC, 0xFF8E8E8A).map { Color(it) }
+private val LATON = listOf(0xFFF9E7B0, 0xFFA8843C, 0xFFF1D992, 0xFF8E6C2A, 0xFFE6C777, 0xFFA98A45).map { Color(it) }
+
+/** Metal pulido: bandas claras y oscuras atravesando la pieza, con la inclinación dada. */
+private fun DrawScope.metal(grados: Double, colores: List<Color> = CROMO): Brush {
+    val d = Offset(cos(Math.toRadians(grados)).toFloat(), sin(Math.toRadians(grados)).toFloat()) * (size.minDimension / 2)
+    return Brush.linearGradient(
+        *listOf(0f, 0.22f, 0.42f, 0.62f, 0.82f, 1f).zip(colores).toTypedArray(), start = center - d, end = center + d,
+    )
+}
+
+/** Los seis interruptores candidatos. */
+private fun DrawScope.dibujarInterruptor(estilo: Int, activo: Boolean) {
+    val r = size.minDimension / 2
+    val pulido = listOf(Color.White, Color(0xFFDCDCD9), Color(0xFF9B9B97), Color(0xFF6A6A66))
+    fun domo(radio: Float, colores: List<Color> = pulido, filo: Float = 0.55f) {
+        drawCircle(Brush.radialGradient(colores, center + Offset(-radio * 0.32f, -radio * 0.38f), radio * 1.35f), radio)
+        drawCircle(Color.White.copy(alpha = filo), radio, style = Stroke(r * 0.02f))
+    }
+    fun arandela(colores: List<Color> = CROMO) {
+        drawCircle(Color(0xFF3B2A06), r)
+        drawCircle(metal(50.0, colores), r * 0.95f)
+        drawCircle(Color(0xFF4A4A46), r * 0.95f, style = Stroke(r * 0.03f))
+    }
+    when (estilo) {
+        1, 4 -> { // arandela, tuerca hexagonal y botón: en cromo (1) o en latón (4)
+            val m = if (estilo == 1) CROMO else LATON
+            arandela(m)
+            val tuerca = Path().apply {
+                for (k in 0 until 6) {
+                    val a = Math.toRadians(60.0 * k + 30)
+                    val x = center.x + r * 0.78f * cos(a).toFloat()
+                    val y = center.y + r * 0.78f * sin(a).toFloat()
+                    if (k == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            drawPath(tuerca, metal(140.0, m))
+            drawPath(tuerca, Color(0xFF3F3F3B), style = Stroke(r * 0.03f))
+            drawCircle(Color(0xFF2B2B28), r * 0.56f)
+            drawCircle(metal(20.0, m), r * 0.52f)
+            if (estilo == 1) domo(r * 0.44f)
+            else domo(r * 0.44f, listOf(Color(0xFFFFF6D8), Color(0xFFEBD396), Color(0xFFB58E45), Color(0xFF7A5E24)))
+        }
+        2 -> { // domo grande y liso
+            arandela()
+            drawCircle(Color(0xFF2B2B28), r * 0.8f)
+            domo(r * 0.74f)
+        }
+        3 -> { // tapa de goma negra con aro cromado
+            arandela()
+            drawCircle(Color(0xFF151513), r * 0.8f)
+            domo(r * 0.72f, listOf(Color(0xFF5A5A5A), Color(0xFF2A2A2A), Color(0xFF121212), Color(0xFF060606)), 0.12f)
+            for (k in 1..3) drawCircle(Color.White.copy(alpha = 0.07f), r * 0.72f * k / 4f, style = Stroke(r * 0.025f))
+        }
+        5 -> { // aro de luz: rojo encendido mientras escucha
+            arandela()
+            drawCircle(Color(0xFF1A1210), r * 0.82f)
+            if (activo) drawCircle(Color(0xFFFF2A2A).copy(alpha = 0.35f), r * 0.82f)
+            drawCircle(if (activo) Color(0xFFFF3B30) else Color(0xFF5A1010), r * 0.73f, style = Stroke(r * 0.09f))
+            drawCircle(Color(0xFF2B2B28), r * 0.64f)
+            domo(r * 0.6f)
+        }
+        else -> { // corona moleteada alrededor del botón
+            arandela()
+            drawCircle(Color(0xFF55554F), r * 0.82f)
+            for (k in 0 until 48) rotate(k * 7.5f) {
+                drawLine(Color(0xFFEDEDEA), Offset(center.x, center.y - r * 0.81f), Offset(center.x, center.y - r * 0.64f), r * 0.035f)
+            }
+            drawCircle(Color(0xFF2B2B28), r * 0.62f)
+            domo(r * 0.56f)
+        }
     }
 }
 

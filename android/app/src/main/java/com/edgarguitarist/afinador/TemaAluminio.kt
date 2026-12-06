@@ -213,23 +213,22 @@ private fun PlacaNegra(ui: Ui, cepillado: Brush) {
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Perilla(Modifier.weight(1f), ui.instrumento, grande = true)
-        Perilla(Modifier.weight(1f), ui.afinacion, grande = false)
+        Perilla(Modifier.weight(1f), ui.instrumento)
+        Perilla(Modifier.weight(1f), ui.afinacion)
     }
 }
 
 /**
- * Selector giratorio en columna de ancho fijo: rótulo, perilla y el valor elegido en una ventanilla. La perilla
- * grande y la pequeña comparten el alto del lienzo para que los rótulos de abajo queden alineados.
+ * Selector giratorio en columna de ancho fijo: rótulo, perilla y el valor elegido en una ventanilla.
  */
 @Composable
-private fun Perilla(modifier: Modifier, selector: Selector, grande: Boolean) {
+private fun Perilla(modifier: Modifier, selector: Selector) {
     val giro = rememberGiro(selector)
     val metal = metalTorneado()
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(selector.titulo, color = Blanco, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 3.sp, maxLines = 1)
         Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(if (grande) 104.dp else 82.dp).then(giro.gestos)) {
+            Canvas(Modifier.size(104.dp).then(giro.gestos)) {
                 val r = size.minDimension / 2
                 // La escala serigrafiada en la placa: una raya por posición, la elegida más larga.
                 for (i in 0 until giro.posiciones) {

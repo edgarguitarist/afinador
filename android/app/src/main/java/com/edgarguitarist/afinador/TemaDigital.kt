@@ -306,6 +306,10 @@ private fun FilaDesvio(ui: Ui) {
 
 /** Letras de 5 × 7 puntos: legibles a cualquier tamaño, de la nota grande a las ventanitas de las perillas. */
 private val MATRIZ: Map<Char, List<String>> = mapOf(
+    // Con tilde: el acento arriba, una fila libre y la letra apretada en las cinco restantes.
+    'Á' to "...#. ..... .###. #...# ##### #...# #...#", 'É' to "...#. ..... ##### #.... ####. #.... #####",
+    'Í' to "...#. ..... .###. ..#.. ..#.. ..#.. .###.", 'Ó' to "...#. ..... .###. #...# #...# #...# .###.",
+    'Ú' to "...#. ..... #...# #...# #...# #...# .###.", 'Ñ' to ".###. ..... #...# ##..# #.#.# #..## #...#",
     'A' to ".###. #...# #...# ##### #...# #...# #...#", 'B' to "####. #...# #...# ####. #...# #...# ####.",
     'C' to ".###. #...# #.... #.... #.... #...# .###.", 'D' to "###.. #..#. #...# #...# #...# #..#. ###..",
     'E' to "##### #.... #.... ####. #.... #.... #####", 'F' to "##### #.... #.... ####. #.... #.... #....",
@@ -384,7 +388,6 @@ private fun Capas.campo(texto: String, n: Int, centroX: Float, y: Float, paso: F
 
 /** Quita lo que la pantalla no sabe dibujar: tildes y el punto medio. */
 private fun paraMatriz(s: String) = s.uppercase()
-    .replace('Á', 'A').replace('É', 'E').replace('Í', 'I').replace('Ó', 'O').replace('Ú', 'U').replace('Ñ', 'N')
     .replace(" · ", " ").replace("·", " ")
 
 /** Pinta las capas: los apagados casi invisibles, el halo de los encendidos y los puntos encendidos encima. */

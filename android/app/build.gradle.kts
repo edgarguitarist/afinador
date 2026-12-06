@@ -12,8 +12,8 @@ android {
         applicationId = "com.edgarguitarist.afinador"
         minSdk = 28
         targetSdk = 35
-        versionCode = 22
-        versionName = "0.4.0"
+        versionCode = 23
+        versionName = "0.4.1"
         // `-PidSufijo=.prueba` instala una copia aparte (para probar varias ramas en el mismo emulador).
         (project.findProperty("idSufijo") as String?)?.let { applicationIdSuffix = it }
     }

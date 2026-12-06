@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = 21
         versionName = "0.3.5"
+        // `-PidSufijo=.prueba` instala una copia aparte (para probar varias ramas en el mismo emulador).
+        (project.findProperty("idSufijo") as String?)?.let { applicationIdSuffix = it }
     }
 
     // Misma llave de release que Lince si está configurada (AFINADOR_* o, si no, LINCE_*); si no, la debug.

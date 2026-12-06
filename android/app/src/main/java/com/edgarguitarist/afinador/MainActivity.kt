@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -267,49 +268,53 @@ private fun Pantalla() {
             }
         }
 
-        if (afinacion != null) {
-            val total = afinacion.cuerdas.size
-            val parpadeo by rememberInfiniteTransition(label = "fijada")
-                .animateFloat(1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "fijada")
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                afinacion.cuerdas.forEachIndexed { i, cuerda ->
-                    val hecha = i in afinadas
-                    val sonando = lectura?.cuerda == i
-                    val forma = RoundedCornerShape(10.dp)
-                    Row(
-                        Modifier.weight(1f).height(48.dp).clip(forma).background(Negro)
-                            .border(2.dp, if (fija == i) Hueso else Negro, forma)
-                            .clickable(role = Role.Button) { fija = if (fija == i) null else i }
-                            .semantics {
-                                contentDescription = "Cuerda ${total - i}, ${cuerda.nota}" +
-                                    (if (hecha) ", afinada" else "") + (if (fija == i) ", fijada" else "")
-                            },
-                        Arrangement.Center, Alignment.CenterVertically,
-                    ) {
+        // La fila de cuerdas ocupa siempre su sitio: en LIBRE queda vacía, para que el pedal no se recoloque.
+        Box(Modifier.fillMaxWidth().height(54.dp)) {
+            if (afinacion != null) {
+                val total = afinacion.cuerdas.size
+                val parpadeo by rememberInfiniteTransition(label = "fijada")
+                    .animateFloat(1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "fijada")
+                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
+                    afinacion.cuerdas.forEachIndexed { i, cuerda ->
+                        val hecha = i in afinadas
+                        val sonando = lectura?.cuerda == i
+                        val hundida = fija == i
+                        val forma = RoundedCornerShape(10.dp)
+                        // Tecla con relieve: sombra en la caja, canto oscuro y cara con la luz arriba. Fijada, se hunde.
                         Box(
-                            Modifier.size(8.dp).alpha(if (fija == i) parpadeo else 1f)
-                                .then(if (hecha || sonando || fija == i) Modifier.resplandor(if (hecha) Verde else Ambar, 8.dp) else Modifier)
-                                .clip(CircleShape)
-                                .background(if (hecha) Verde else if (sonando || fija == i) Ambar else Color(0xFF3A3A3A)),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(cuerda.nota.trimEnd { it.isDigit() }, color = Hueso, fontFamily = Bungee, fontSize = 15.sp)
+                            Modifier.weight(1f).fillMaxHeight()
+                                .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
+                                    fija = if (fija == i) null else i
+                                }
+                                .semantics {
+                                    contentDescription = "Cuerda ${total - i}, ${cuerda.nota}" +
+                                        (if (hecha) ", afinada" else "") + (if (hundida) ", fijada" else "")
+                                },
+                        ) {
+                            Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(48.dp).clip(forma).background(Sombra))
+                            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(48.dp).clip(forma).background(Color(0xFF060606)))
+                            Row(
+                                Modifier.padding(top = if (hundida) 3.dp else 0.dp).fillMaxWidth().height(48.dp).clip(forma)
+                                    .background(Brush.verticalGradient(listOf(Color(0xFF3D3D3D), Color(0xFF151515))))
+                                    .then(
+                                        if (hundida) Modifier.border(2.dp, Hueso, forma)
+                                        else Modifier.border(
+                                            1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent)), forma,
+                                        ),
+                                    ),
+                                Arrangement.Center, Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    Modifier.size(8.dp).alpha(if (hundida) parpadeo else 1f)
+                                        .then(if (hecha || sonando || hundida) Modifier.resplandor(if (hecha) Verde else Ambar, 8.dp) else Modifier)
+                                        .clip(CircleShape)
+                                        .background(if (hecha) Verde else if (sonando || hundida) Ambar else Color(0xFF3A3A3A)),
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(cuerda.nota.trimEnd { it.isDigit() }, color = Hueso, fontFamily = Bungee, fontSize = 15.sp)
+                            }
+                        }
                     }
-                }
-            }
-        }
-
-        if (afinacion == null) {
-            val sonando = lectura?.nota?.trimEnd { it.isDigit() }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-                for (nota in listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")) {
-                    val luce = nota == sonando
-                    Box(
-                        Modifier.weight(1f).height(48.dp)
-                            .then(if (luce) Modifier.resplandor(Ambar, 8.dp) else Modifier)
-                            .clip(RoundedCornerShape(8.dp)).background(if (luce) Ambar else Negro),
-                        Alignment.Center,
-                    ) { Text(nota, color = if (luce) Tinta else Hueso, fontFamily = Bungee, fontSize = 10.sp, maxLines = 1) }
                 }
             }
         }
@@ -574,13 +579,19 @@ private fun Modifier.resplandor(color: Color, alcance: Dp) = drawBehind {
     drawCircle(Brush.radialGradient(listOf(color.copy(alpha = color.alpha * 0.6f), Color.Transparent), center, radio), radio)
 }
 
+/** Tornillo de cabeza ranurada, con la misma textura de metal que el interruptor. */
 @Composable
 private fun Tornillo(giro: Float) {
-    Canvas(Modifier.size(16.dp)) {
-        drawCircle(Color(0xFF5B584F))
-        drawCircle(Color(0xFF8D8A80), size.minDimension / 2 - 2.dp.toPx())
+    val metal = ImageBitmap.imageResource(R.drawable.metal_torneado)
+    Canvas(Modifier.size(18.dp)) {
+        drawCircle(Color(0xFF3B2A06))
+        val lado = (size.minDimension - 2.dp.toPx()).roundToInt()
+        val margen = ((size.minDimension - lado) / 2).roundToInt()
+        drawImage(metal, dstOffset = IntOffset(margen, margen), dstSize = IntSize(lado, lado), filterQuality = FilterQuality.High)
         rotate(giro) {
-            drawLine(Color(0xFF3A382F), Offset(3.dp.toPx(), center.y), Offset(size.width - 3.dp.toPx(), center.y), 2.dp.toPx())
+            val x0 = 3.5f.dp.toPx()
+            drawLine(Color.White.copy(alpha = 0.55f), Offset(x0, center.y + 1.dp.toPx()), Offset(size.width - x0, center.y + 1.dp.toPx()), 2.dp.toPx())
+            drawLine(Color(0xFF1C1C1A), Offset(x0, center.y), Offset(size.width - x0, center.y), 2.2f.dp.toPx())
         }
     }
 }

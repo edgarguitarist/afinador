@@ -93,9 +93,9 @@ fun TemaPisador(ui: Ui) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Canvas(Modifier.size(16.dp)) { tornillo(metal, center, size.minDimension / 2, 28f) }
             Text(
-                "LA = ${ui.a4} Hz",
+                t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
                 Modifier.clip(RoundedCornerShape(6.dp))
-                    .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = ui.alCalibrar)
+                    .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), role = Role.Button, onClick = ui.alCalibrar)
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 color = Tinta, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 2.sp,
             )
@@ -107,12 +107,12 @@ fun TemaPisador(ui: Ui) {
 
         Column(
             Modifier.clip(RoundedCornerShape(8.dp))
-                .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema)
+                .clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = ui.alCambiarTema)
                 .padding(horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = 1.sp)
-            Text("CROMÁTICO · GUITARRA · UKELELE", color = TintaSuave, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp)
+            Text(t("AFINADOR", "TUNER"), color = Tinta, fontFamily = Bungee, fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = 1.sp)
+            Text(t("CROMÁTICO · PARA CUERDAS", "CHROMATIC · FOR STRINGS"), color = TintaSuave, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp)
             PistaTemas(TintaSuave)
         }
 
@@ -247,7 +247,7 @@ private fun LuzEscuchando(activo: Boolean, metal: ImageBitmap) {
     val luz = if (activo) parpadeo(700, 0.25f) else 0f
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(
-            Modifier.size(34.dp).semantics { contentDescription = if (activo) "Escuchando" else "En pausa" },
+            Modifier.size(34.dp).semantics { contentDescription = if (activo) t("Escuchando", "Listening") else t("En pausa", "Paused") },
         ) {
             val r = 6.5f.dp.toPx()
             if (luz > 0) {
@@ -258,7 +258,7 @@ private fun LuzEscuchando(activo: Boolean, metal: ImageBitmap) {
             drawCircle(Color(0xFF0A0A0A), r + 0.6f.dp.toPx())
             ledDomo(center, r, Rojo, Color(0xFF4A0C0C), luz)
         }
-        Text("ESCUCHA", color = Serigrafia, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp)
+        Text(t("ESCUCHA", "LISTEN"), color = Serigrafia, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp)
     }
 }
 
@@ -329,7 +329,7 @@ private fun Visor(modifier: Modifier, ui: Ui) {
             val encendido = ui.led
             Canvas(
                 Modifier.fillMaxWidth().height(26.dp).semantics {
-                    contentDescription = desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal"
+                    contentDescription = desvio?.let { t("Desvío de ${it.roundToInt()} cents", "${it.roundToInt()} cents off") } ?: t("Sin señal", "No signal")
                 },
             ) {
                 val paso = size.width / 11
@@ -374,8 +374,8 @@ private fun TeclaDeCuerda(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             }
             .drawBehind {
                 val radio = 10.dp.toPx()
@@ -443,7 +443,7 @@ private fun Pisador(modifier: Modifier, ui: Ui, metal: ImageBitmap) {
         Canvas(
             Modifier.fillMaxSize()
                 .clickable(toque, indication = null, role = Role.Button, onClick = ui.alPausar)
-                .semantics { contentDescription = if (ui.activo) "Pausar la escucha" else "Reanudar la escucha" },
+                .semantics { contentDescription = if (ui.activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening") },
         ) {
             val bisagra = 12.dp.toPx()
             val baja = if (pisado) 2.dp.toPx() else 0f

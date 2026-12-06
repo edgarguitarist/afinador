@@ -85,9 +85,9 @@ fun TemaPedal(ui: Ui, p: PaletaPedal) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Tornillo(35f, p)
             Text(
-                "LA = ${ui.a4} Hz",
+                t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
                 Modifier.clip(RoundedCornerShape(6.dp))
-                    .clickable(onClickLabel = "Cambiar la calibración", onClick = ui.alCalibrar)
+                    .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), onClick = ui.alCalibrar)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 color = p.tintaSuave, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 2.sp,
             )
@@ -97,11 +97,11 @@ fun TemaPedal(ui: Ui, p: PaletaPedal) {
         Visor(Modifier.weight(1f).fillMaxWidth(), ui)
 
         Column(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Cambiar de tema", onClick = ui.alCambiarTema),
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = t("Cambiar de tema", "Change theme"), onClick = ui.alCambiarTema),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("AFINADOR", color = p.tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
-            Text("CROMÁTICO · GUITARRA · UKELELE", color = p.tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
+            Text(t("AFINADOR", "TUNER"), color = p.tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
+            Text(t("CROMÁTICO · PARA CUERDAS", "CHROMATIC · FOR STRINGS"), color = p.tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
             PistaTemas(p.tinta)
         }
 
@@ -139,8 +139,8 @@ private fun TeclaDeCuerda(modifier: Modifier, tecla: Tecla, luz: Float, p: Palet
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             },
     ) {
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(48.dp).clip(forma).background(p.sombra))
@@ -214,7 +214,7 @@ private fun Visor(modifier: Modifier, ui: Ui) {
             val encendido = ui.led
             Row(
                 Modifier.fillMaxWidth().height(28.dp).semantics {
-                    contentDescription = desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal"
+                    contentDescription = desvio?.let { t("Desvío de ${it.roundToInt()} cents", "${it.roundToInt()} cents off") } ?: t("Sin señal", "No signal")
                 },
                 Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
             ) {
@@ -310,7 +310,7 @@ private fun Interruptor(activo: Boolean, p: PaletaPedal, alPisar: () -> Unit) {
     Canvas(
         Modifier.size(96.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClick = alPisar)
-            .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
+            .semantics { contentDescription = if (activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening") },
     ) {
         val r = size.minDimension / 2
         drawCircle(p.sombra, r * 0.94f, center + Offset(0f, r * 0.06f))
@@ -322,7 +322,7 @@ private fun Interruptor(activo: Boolean, p: PaletaPedal, alPisar: () -> Unit) {
     }
     val luz = parpadeo(700, 0.2f)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("ESCUCHANDO", color = p.tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
+        Text(t("ESCUCHANDO", "LISTENING"), color = p.tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
         Box(
             Modifier.size(10.dp)
                 .then(if (activo) Modifier.resplandor(Color(0xFFFF2A2A).copy(alpha = luz), 10.dp) else Modifier)

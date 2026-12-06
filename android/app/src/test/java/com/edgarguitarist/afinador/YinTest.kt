@@ -21,7 +21,7 @@ class YinTest {
     @Test
     fun `detecta cada cuerda con menos de 2 cents de error`() {
         val yin = Yin(fs)
-        for (f in listOf(65.41, 82.41, 110.0, 146.83, 196.0, 246.94, 329.63, 440.0, 493.88)) {
+        for (f in listOf(30.87, 41.2, 65.41, 82.41, 110.0, 146.83, 196.0, 246.94, 329.63, 440.0, 493.88, 659.26)) {
             val tono = yin.analizar(cuerda(f, yin.muestras))
             assertTrue("$f Hz → ${tono.freq}", abs(cents(tono.freq, f)) < 2)
             assertTrue("claridad ${tono.claridad}", tono.claridad > 0.9)

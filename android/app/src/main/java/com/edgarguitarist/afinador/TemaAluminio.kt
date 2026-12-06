@@ -106,9 +106,9 @@ fun TemaAluminio(ui: Ui) {
                 Row(Modifier.fillMaxWidth().height(84.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         Text(
-                            "LA = ${ui.a4} Hz",
+                            t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
                             Modifier.clip(RoundedCornerShape(6.dp))
-                                .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = ui.alCalibrar)
+                                .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), role = Role.Button, onClick = ui.alCalibrar)
                                 .drawBehind { marcoSerigrafiado() }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             color = Tinta, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 1.sp, maxLines = 1, softWrap = false,
@@ -326,18 +326,18 @@ private fun Etiqueta(modifier: Modifier, ui: Ui) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "AFINADOR",
+                t("AFINADOR", "TUNER"),
                 Modifier.clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema)
+                    .clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = ui.alCambiarTema)
                     .padding(horizontal = 6.dp),
                 color = Blanco, fontFamily = Bungee, fontSize = 40.sp, lineHeight = 44.sp, maxLines = 1,
                 style = TextStyle(shadow = Shadow(VioletaOscuro, Offset(3f, 4f), 0f)),
             )
-            PistaTemas(Blanco, Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema))
+            PistaTemas(Blanco, Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = ui.alCambiarTema))
             // Hueco fijo de dos renglones: el subtítulo, o el aviso si lo hay (sin mover el visor).
             Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
                 if (ui.aviso.isEmpty()) {
-                    Text("CROMÁTICO · GUITARRA · UKELELE", color = Blanco.copy(alpha = 0.85f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp, maxLines = 1)
+                    Text(t("CROMÁTICO · PARA CUERDAS", "CHROMATIC · FOR STRINGS"), color = Blanco.copy(alpha = 0.85f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp, maxLines = 1)
                 } else {
                     Text(
                         ui.aviso, color = Blanco, fontFamily = Barlow, fontSize = 13.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
@@ -445,7 +445,7 @@ private fun Desvio(ui: Ui) {
     val encendido = ui.led
     Row(
         Modifier.fillMaxWidth().height(34.dp).semantics {
-            contentDescription = ui.desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal"
+            contentDescription = ui.desvio?.let { t("Desvío de ${it.roundToInt()} cents", "${it.roundToInt()} cents off") } ?: t("Sin señal", "No signal")
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -499,7 +499,7 @@ private fun LuzEscucha(activo: Boolean) {
     val luz = parpadeo(700, 0.2f)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Led(Color(0xFFFF2A2A), activo, 22.dp, if (activo) luz else 0f)
-        Text("ESCUCHANDO", color = Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp, maxLines = 1)
+        Text(t("ESCUCHANDO", "LISTENING"), color = Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp, maxLines = 1)
     }
 }
 
@@ -516,8 +516,8 @@ private fun TeclaDeGoma(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar: 
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             }
             .drawBehind {
                 val d = 1.dp.toPx()
@@ -565,7 +565,7 @@ private fun Pulsador(activo: Boolean, alPisar: () -> Unit) {
     Canvas(
         Modifier.size(84.dp).clip(RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = alPisar)
-            .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
+            .semantics { contentDescription = if (activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening") },
     ) {
         val r = size.minDimension / 2
         drawCircle(

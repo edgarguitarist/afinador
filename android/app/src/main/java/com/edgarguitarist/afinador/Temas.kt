@@ -39,23 +39,25 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.pow
 
 /** Un tema: otra piel para el mismo afinador. Solo dibuja la [Ui] que recibe. */
-class Tema(val id: String, val nombre: String, val contenido: @Composable (Ui) -> Unit)
+class Tema(val id: String, private val es: String, private val en: String, val contenido: @Composable (Ui) -> Unit) {
+    val nombre get() = t(es, en)
+}
 
 /** Los temas disponibles, en el orden de la pedalera. El de fábrica es [TEMA_DE_FABRICA]. */
 const val TEMA_DE_FABRICA = "pedal-mostaza"
 
 val TEMAS = listOf(
-    Tema("pedal-pisador", "Pedal de pisador") { TemaPisador(it) },
-    Tema("caja-aluminio", "Caja de aluminio") { TemaAluminio(it) },
-    Tema("digital-azul", "Multiefectos digital") { TemaDigital(it) },
-    Tema("amplificador", "Amplificador") { TemaAmpli(it) },
-    Tema("lcd", "Pantalla pequeña") { TemaLcd(it) },
-    Tema("luces", "Solo luces") { TemaLuces(it) },
-    Tema("estrobo", "Estrobo") { TemaEstrobo(it) },
-    Tema("casetera", "Casetera") { TemaCasetera(it) },
-    Tema("pedal-crema", "Pedal crema") { TemaPedal(it, PEDAL_CREMA) },
-    Tema("pedal-negro", "Pedal negro") { TemaPedal(it, PEDAL_NEGRO) },
-    Tema("pedal-mostaza", "Pedal mostaza") { TemaPedal(it, PEDAL_MOSTAZA) },
+    Tema("pedal-pisador", "Pedal de pisador", "Stomp pedal") { TemaPisador(it) },
+    Tema("caja-aluminio", "Caja de aluminio", "Aluminium box") { TemaAluminio(it) },
+    Tema("digital-azul", "Multiefectos digital", "Digital multi-effects") { TemaDigital(it) },
+    Tema("amplificador", "Amplificador", "Amplifier") { TemaAmpli(it) },
+    Tema("lcd", "Pantalla pequeña", "Small screen") { TemaLcd(it) },
+    Tema("luces", "Solo luces", "Lights only") { TemaLuces(it) },
+    Tema("estrobo", "Estrobo", "Strobe") { TemaEstrobo(it) },
+    Tema("casetera", "Casetera", "Cassette player") { TemaCasetera(it) },
+    Tema("pedal-crema", "Pedal crema", "Cream pedal") { TemaPedal(it, PEDAL_CREMA) },
+    Tema("pedal-negro", "Pedal negro", "Black pedal") { TemaPedal(it, PEDAL_NEGRO) },
+    Tema("pedal-mostaza", "Pedal mostaza", "Mustard pedal") { TemaPedal(it, PEDAL_MOSTAZA) },
 )
 
 /**
@@ -78,14 +80,14 @@ internal fun uiDeMuestra(demo: String = "afinando", instrumento: String = "guita
     }
     val nada: (Int) -> Unit = {}
     return Ui(
-        lectura = lectura, activo = demo != "pausa", modo = if (elegido == null) "LIBRE" else "AUTO", a4 = 440,
+        lectura = lectura, activo = demo != "pausa", modo = if (elegido == null) t("LIBRE", "FREE") else "AUTO", a4 = 440,
         instrumento = Selector(
-            "INSTRUMENTO", INSTRUMENTOS.map { it.nombre.uppercase() } + "LIBRE",
+            t("INSTRUMENTO", "INSTRUMENT"), INSTRUMENTOS.map { it.nombre.uppercase() } + t("LIBRE", "FREE"),
             INSTRUMENTOS.indexOf(elegido).let { if (it < 0) INSTRUMENTOS.size else it }, nada,
         ),
         afinacion = Selector(
-            "AFINACIÓN",
-            elegido?.afinaciones?.map { it.nombre.substringBefore(" (").uppercase() } ?: listOf("CUALQUIER NOTA"), 0, nada,
+            t("AFINACIÓN", "TUNING"),
+            elegido?.afinaciones?.map { it.nombre.substringBefore(" (").uppercase() } ?: listOf(t("CUALQUIER NOTA", "ANY NOTE")), 0, nada,
         ),
         teclas = cuerdas.mapIndexed { i, c ->
             Tecla(c.nota.trimEnd { it.isDigit() }, c.nota, cuerdas.size - i, lectura != null && i == 0, lectura != null && i == 1, false)
@@ -105,9 +107,9 @@ fun Pedalera(actual: String, alElegir: (String) -> Unit, alCerrar: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
-            Text("TEMAS", color = Hueso, fontFamily = Bungee, fontSize = 26.sp)
+            Text(t("TEMAS", "THEMES"), color = Hueso, fontFamily = Bungee, fontSize = 26.sp)
             Text(
-                "CERRAR",
+                t("CERRAR", "CLOSE"),
                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = alCerrar).padding(12.dp),
                 color = Ambar, fontFamily = Barlow, fontSize = 15.sp, letterSpacing = 2.sp,
             )
@@ -122,7 +124,7 @@ fun Pedalera(actual: String, alElegir: (String) -> Unit, alCerrar: () -> Unit) {
                 val forma = RoundedCornerShape(10.dp)
                 Column(
                     Modifier.clip(forma).clickable(role = Role.Button) { alElegir(tema.id) }
-                        .semantics { contentDescription = tema.nombre + if (elegido) ", en uso" else "" },
+                        .semantics { contentDescription = tema.nombre + if (elegido) t(", en uso", ", in use") else "" },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     // El tema entero, a tamaño de pantalla, encogido hasta caber en la casilla.

@@ -102,7 +102,7 @@ fun TemaCasetera(ui: Ui) {
                 Deslizante(Modifier.weight(4f), ui.afinacion)
                 Deslizante(
                     Modifier.weight(2.2f),
-                    Selector("MICRÓFONO", listOf("PAUSA", "ESCUCHA"), if (ui.activo) 1 else 0) { ui.alPausar() },
+                    Selector(t("MICRÓFONO", "MICROPHONE"), listOf(t("PAUSA", "PAUSE"), t("ESCUCHA", "LISTEN")), if (ui.activo) 1 else 0) { ui.alPausar() },
                 )
             }
             // La fila de teclas ocupa siempre su sitio: en LIBRE queda vacía, para que nada se recoloque.
@@ -129,9 +129,9 @@ fun TemaCasetera(ui: Ui) {
                     Text(ui.modo, color = Serigrafia, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp, maxLines = 1)
                 }
                 Text(
-                    "LA = ${ui.a4} Hz",
+                    t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
                     Modifier.clip(RoundedCornerShape(50))
-                        .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = ui.alCalibrar)
+                        .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), role = Role.Button, onClick = ui.alCalibrar)
                         .border(1.dp, SerigrafiaTenue.copy(alpha = 0.6f), RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                     color = Serigrafia, fontFamily = Mono, fontSize = 12.sp, maxLines = 1, softWrap = false,
@@ -146,13 +146,13 @@ fun TemaCasetera(ui: Ui) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema)
+                .clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = ui.alCambiarTema)
                 .padding(top = 6.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CROMÁTICO", Modifier.padding(bottom = 3.dp), color = Azul, fontFamily = Barlow, fontSize = 17.sp, letterSpacing = 1.sp)
-                Text("AFINADOR", color = Serigrafia, fontFamily = Bungee, fontSize = 28.sp, lineHeight = 30.sp)
+                Text(t("CROMÁTICO", "CHROMATIC"), Modifier.padding(bottom = 3.dp), color = Azul, fontFamily = Barlow, fontSize = 17.sp, letterSpacing = 1.sp)
+                Text(t("AFINADOR", "TUNER"), color = Serigrafia, fontFamily = Bungee, fontSize = 28.sp, lineHeight = 30.sp)
             }
             PistaTemas(SerigrafiaTenue)
         }
@@ -227,7 +227,7 @@ private fun Dial(modifier: Modifier, ui: Ui, texto: TextMeasurer) {
     val destino = ui.lectura?.aguja?.toFloat()?.coerceIn(-50f, 50f)
     val aguja by animateFloatAsState(destino ?: -50f, label = "aguja del dial")
     val hz = ui.lectura?.let { "%.1f Hz".format(it.freq) } ?: "– Hz"
-    Canvas(modifier.semantics { contentDescription = ui.desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal" }) {
+    Canvas(modifier.semantics { contentDescription = ui.desvio?.let { t("Desvío de ${it.roundToInt()} cents", "${it.roundToInt()} cents off") } ?: t("Sin señal", "No signal") }) {
         val u = size.height / 60f
         drawLine(Serigrafia, Offset(0f, u), Offset(size.width, u), 1.3f * u)
         val x0 = size.width * 0.36f
@@ -307,7 +307,7 @@ private fun Ventana(modifier: Modifier, ui: Ui, texto: TextMeasurer) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         Canvas(
             Modifier.fillMaxSize()
-                .semantics { contentDescription = nota?.let { "Nota $it" } ?: "Sin nota" },
+                .semantics { contentDescription = nota?.let { t("Nota $it", "Note $it") } ?: t("Sin nota", "No note") },
         ) {
             val w = size.width
             val h = size.height
@@ -442,7 +442,7 @@ private fun Deslizante(modifier: Modifier, selector: Selector) {
         Canvas(
             Modifier.fillMaxWidth().height(28.dp)
                 .semantics { contentDescription = "${selector.titulo}: ${selector.etiqueta}" }
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Siguiente", role = Role.Button) {
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = t("Siguiente", "Next"), role = Role.Button) {
                     val i = (vigente.elegida + 1) % n
                     if (i != vigente.elegida) vigente.alElegir(i)
                 }
@@ -491,8 +491,8 @@ private fun TeclaCromada(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar:
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
     ) {

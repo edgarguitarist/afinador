@@ -12,8 +12,8 @@ android {
         applicationId = "com.edgarguitarist.afinador"
         minSdk = 28
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.5.0"
+        versionCode = 28
+        versionName = "0.6.0"
         // `-PidSufijo=.prueba` instala una copia aparte (para probar varias ramas en el mismo emulador).
         (project.findProperty("idSufijo") as String?)?.let { applicationIdSuffix = it }
     }
@@ -58,7 +58,7 @@ android {
             all { prueba ->
                 prueba.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 prueba.systemProperty("roborazzi.test.record", "true")
-                for (clave in listOf("tema", "estados", "salida")) {
+                for (clave in listOf("tema", "estados", "salida", "idioma")) {
                     (project.findProperty("captura.$clave") as String?)?.let { prueba.systemProperty("captura.$clave", it) }
                 }
             }

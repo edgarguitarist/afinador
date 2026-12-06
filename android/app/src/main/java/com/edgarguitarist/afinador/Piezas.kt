@@ -138,7 +138,7 @@ internal fun rememberGiro(selector: Selector): Giro {
     val gestos = Modifier
         .semantics { contentDescription = "${selector.titulo}: ${selector.etiqueta}" }
         .clickable(
-            remember { MutableInteractionSource() }, indication = null, onClickLabel = "Siguiente", role = Role.Button,
+            remember { MutableInteractionSource() }, indication = null, onClickLabel = t("Siguiente", "Next"), role = Role.Button,
         ) { elegir((vigente + 1) % posiciones) }
         .pointerInput(posiciones) {
             detectDragGestures { cambio, _ ->
@@ -158,7 +158,7 @@ internal fun rememberGiro(selector: Selector): Giro {
 /** La pista de que el rótulo se toca: va debajo de la marca de cada aparato, con su tinta. */
 @Composable
 internal fun PistaTemas(color: Color, modifier: Modifier = Modifier) = Text(
-    "CAMBIAR TEMA ›",
+    t("CAMBIAR TEMA ›", "CHANGE THEME ›"),
     modifier.padding(top = 4.dp).border(1.dp, color.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp),
     color = color, fontFamily = Barlow, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 2.sp, maxLines = 1,
 )

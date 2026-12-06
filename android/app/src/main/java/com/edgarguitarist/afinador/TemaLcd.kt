@@ -100,12 +100,12 @@ fun TemaLcd(ui: Ui) {
 
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (modo in listOf("AUTO", "FIJA", "LIBRE")) LuzDeModo(modo, ui.modo.startsWith(modo))
+                for (modo in listOf("AUTO", t("FIJA", "LOCK"), t("LIBRE", "FREE"))) LuzDeModo(modo, ui.modo.startsWith(modo))
             }
             Text(
-                "LA = ${ui.a4} Hz",
+                t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
                 Modifier.drawBehind { botonera(6.dp.toPx(), hundida = false) }
-                    .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = ui.alCalibrar)
+                    .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), role = Role.Button, onClick = ui.alCalibrar)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 color = Serigrafia, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp, maxLines = 1, softWrap = false,
             )
@@ -223,18 +223,18 @@ private fun DrawScope.botonera(radio: Float, hundida: Boolean, origen: Offset = 
 private fun Marca(alCambiarTema: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(8.dp))
-            .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = alCambiarTema)
+            .clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = alCambiarTema)
             .padding(horizontal = 10.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = 2.sp)
+        Text(t("AFINADOR", "TUNER"), color = Tinta, fontFamily = Bungee, fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = 2.sp)
         Canvas(Modifier.width(150.dp).height(6.dp)) {
             val alto = size.height / 2 - 0.5f.dp.toPx()
             drawRect(Naranja, size = Size(size.width, alto))
             drawRect(Teja, Offset(0f, size.height - alto), Size(size.width, alto))
         }
         Spacer(Modifier.height(3.dp))
-        Text("CROMÁTICO · GUITARRA · UKELELE", color = TintaSuave, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 3.sp)
+        Text(t("CROMÁTICO · PARA CUERDAS", "CHROMATIC · FOR STRINGS"), color = TintaSuave, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 3.sp)
         PistaTemas(TintaSuave)
     }
 }
@@ -243,7 +243,7 @@ private fun Marca(alCambiarTema: () -> Unit) {
 @Composable
 private fun LuzDeModo(nombre: String, encendida: Boolean) {
     Row(
-        Modifier.semantics { contentDescription = "Modo $nombre" + if (encendida) ", activo" else "" },
+        Modifier.semantics { contentDescription = t("Modo $nombre", "Mode $nombre") + if (encendida) t(", activo", ", active") else "" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Canvas(Modifier.size(14.dp, 8.dp)) { ledRect(Ambar, AmbarApagado, if (encendida) 1f else 0f) }
@@ -355,7 +355,7 @@ private fun DrawScope.sostenido(c: Offset, alto: Float, color: Color) {
 private fun Arco(modifier: Modifier, ui: Ui, texto: TextMeasurer) {
     val encendido = ui.led
     val desvio = ui.desvio
-    Canvas(modifier.semantics { contentDescription = desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal" }) {
+    Canvas(modifier.semantics { contentDescription = desvio?.let { t("Desvío de ${it.roundToInt()} cents", "${it.roundToInt()} cents off") } ?: t("Sin señal", "No signal") }) {
         val w = size.width
         val u = size.height / 138f // unidad de dibujo: el lienzo mide 138 u de alto
         val radio = 260 * u
@@ -464,7 +464,7 @@ private fun DrawScope.caracter(c: Char?, origen: Offset, p: Float) {
 @Composable
 private fun Lcd(modifier: Modifier, ui: Ui) {
     val nota = ui.lectura?.nota
-    Canvas(modifier.semantics { contentDescription = nota?.let { "Nota $it" } ?: "Sin nota" }) {
+    Canvas(modifier.semantics { contentDescription = nota?.let { t("Nota $it", "Note $it") } ?: t("Sin nota", "No note") }) {
         val radio = 7.dp.toPx()
         // Marco de plástico negro brillante: el bisel recibe la luz arriba y se hunde hacia el cristal.
         drawRoundRect(Color.Black.copy(alpha = 0.5f), Offset(0f, 2.dp.toPx()), size, CornerRadius(radio))
@@ -513,16 +513,16 @@ private fun Lcd(modifier: Modifier, ui: Ui) {
 private fun Indicadores(ui: Ui) {
     val desvio = ui.desvio
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.SpaceEvenly, Alignment.Top) {
-        Indicador("APRIETA", Rojo, RojoApagado, desvio != null && desvio < -CENTS_AFINADA)
-        Indicador("AFINADA", Verde, VerdeApagado, ui.afinada)
-        Indicador("AFLOJA", Rojo, RojoApagado, desvio != null && desvio > CENTS_AFINADA)
+        Indicador(t("APRIETA", "TUNE UP"), Rojo, RojoApagado, desvio != null && desvio < -CENTS_AFINADA)
+        Indicador(t("AFINADA", "IN TUNE"), Verde, VerdeApagado, ui.afinada)
+        Indicador(t("AFLOJA", "TUNE DOWN"), Rojo, RojoApagado, desvio != null && desvio > CENTS_AFINADA)
     }
 }
 
 @Composable
 private fun Indicador(rotulo: String, color: Color, apagado: Color, encendido: Boolean) {
     Column(
-        Modifier.semantics { contentDescription = rotulo + if (encendido) ", encendido" else "" },
+        Modifier.semantics { contentDescription = rotulo + if (encendido) t(", encendido", ", lit") else "" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Canvas(Modifier.size(16.dp)) { ledDomo(center, 5.dp.toPx(), color, apagado, if (encendido) 1f else 0f) }
@@ -610,8 +610,8 @@ private fun TeclaDeCuerda(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             }
             .drawBehind {
                 if (tecla.fijada) {
@@ -644,11 +644,11 @@ private fun Escucha(activo: Boolean, alPausar: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClick = alPausar)
-            .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" }
+            .semantics { contentDescription = if (activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening") }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("PAUSA", color = if (activo) TintaSuave else Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp)
+        Text(t("PAUSA", "PAUSE"), color = if (activo) TintaSuave else Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp)
         Canvas(Modifier.size(76.dp, 30.dp)) {
             hundido(5.dp.toPx(), Brush.verticalGradient(listOf(Color(0xFF0A0A0B), Color(0xFF1E1E20))))
             val m = 3.dp.toPx()
@@ -667,7 +667,7 @@ private fun Escucha(activo: Boolean, alPausar: () -> Unit) {
                 drawLine(Color.White.copy(alpha = 0.7f), Offset(xs + 1.2f.dp.toPx(), m + 4.dp.toPx()), Offset(xs + 1.2f.dp.toPx(), m + alto - 4.dp.toPx()), 0.8f.dp.toPx())
             }
         }
-        Text("ESCUCHA", color = if (activo) Tinta else TintaSuave, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp)
+        Text(t("ESCUCHA", "LISTEN"), color = if (activo) Tinta else TintaSuave, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp)
         Spacer(Modifier.width(6.dp))
         Canvas(Modifier.size(16.dp)) { ledDomo(center, 5.dp.toPx(), Rojo, Color(0xFF4A0C0C), luz) }
         Text("MIC", color = Tinta, fontFamily = Barlow, fontSize = 13.sp, letterSpacing = 2.sp)

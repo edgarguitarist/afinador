@@ -113,9 +113,9 @@ fun TemaDigital(ui: Ui) {
                 Modifier.fillMaxWidth().drawBehind { esmalte(grano, 1f); escalon(); tornillos(metal, arriba = false) }
                     .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 10.dp),
             ) {
-                Pulsador(Modifier.weight(1f), "ESCUCHA", ui.activo, metal,
-                    if (ui.activo) "Pausar la escucha" else "Reanudar la escucha", ui.alPausar)
-                Pulsador(Modifier.weight(1f), "TEMA", null, metal, "Cambiar de tema", ui.alCambiarTema)
+                Pulsador(Modifier.weight(1f), t("ESCUCHA", "LISTEN"), ui.activo, metal,
+                    if (ui.activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening"), ui.alPausar)
+                Pulsador(Modifier.weight(1f), t("TEMA", "THEME"), null, metal, t("Cambiar de tema", "Change theme"), ui.alCambiarTema)
             }
         }
     }
@@ -197,10 +197,10 @@ private fun DrawScope.tornillo(metal: ImageBitmap, c: Offset, r: Float, giro: Fl
 @Composable
 private fun Cabecera() {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("AFINADOR", color = Tinta, fontFamily = Barlow, fontSize = 25.sp, letterSpacing = 7.sp, lineHeight = 28.sp)
+        Text(t("AFINADOR", "TUNER"), color = Tinta, fontFamily = Barlow, fontSize = 25.sp, letterSpacing = 7.sp, lineHeight = 28.sp)
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
-            Text("CROMÁTICO", color = TintaSuave, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp, lineHeight = 12.sp)
+            Text(t("CROMÁTICO", "CHROMATIC"), color = TintaSuave, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp, lineHeight = 12.sp)
             Text("DIGITAL", color = TintaSuave, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp, lineHeight = 12.sp)
         }
     }
@@ -210,7 +210,7 @@ private fun Cabecera() {
 @Composable
 private fun FilaModo(ui: Ui) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (modo in listOf("AUTO", "FIJA", "LIBRE")) {
+        for (modo in listOf("AUTO", t("FIJA", "LOCK"), t("LIBRE", "FREE"))) {
             Canvas(Modifier.size(12.dp)) { led(center, 3.5f.dp.toPx(), RojoSegmento, ui.modo.startsWith(modo)) }
             Text(
                 modo, Modifier.padding(start = 3.dp, end = 10.dp),
@@ -219,10 +219,10 @@ private fun FilaModo(ui: Ui) {
         }
         Spacer(Modifier.weight(1f))
         Text(
-            "LA = ${ui.a4} Hz",
+            t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
             Modifier.clip(RoundedCornerShape(5.dp))
                 .border(1.2.dp, Tinta, RoundedCornerShape(5.dp))
-                .clickable(role = Role.Button, onClickLabel = "Cambiar la calibración", onClick = ui.alCalibrar)
+                .clickable(role = Role.Button, onClickLabel = t("Cambiar la calibración", "Change the calibration"), onClick = ui.alCalibrar)
                 .padding(horizontal = 9.dp, vertical = 3.dp),
             color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 1.sp, maxLines = 1,
         )
@@ -272,7 +272,7 @@ private fun FilaDesvio(ui: Ui) {
     val estilo = TextStyle(color = Tinta, fontFamily = Barlow, fontSize = 12.sp)
     Canvas(
         Modifier.fillMaxWidth().height(40.dp).semantics {
-            contentDescription = ui.desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal"
+            contentDescription = ui.desvio?.let { t("Desvío de ${it.roundToInt()} cents", "${it.roundToInt()} cents off") } ?: t("Sin señal", "No signal")
         },
     ) {
         val r = 4.5f.dp.toPx()
@@ -455,7 +455,7 @@ private fun PantallaSegmentos(modifier: Modifier, ui: Ui) {
     val lectura = ui.lectura
     Box(
         modifier.semantics {
-            contentDescription = lectura?.let { "Nota ${it.nota}, ${ui.mensaje}" } ?: ui.mensaje
+            contentDescription = lectura?.let { t("Nota ${it.nota}, ${ui.mensaje}", "Note ${it.nota}, ${ui.mensaje}") } ?: ui.mensaje
         },
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -623,8 +623,8 @@ private fun BotonCuerda(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar: 
     val apretado by toque.collectIsPressedAsState()
     Column(
         modifier.clickable(toque, indication = null, role = Role.Button, onClick = alPulsar).semantics {
-            contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+            contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

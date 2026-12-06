@@ -121,14 +121,14 @@ private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: Stri
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            aviso = "No se pudo usar el micrófono: ${e.message}"
+            aviso = t("No se pudo usar el micrófono: ${e.message}", "Could not use the microphone: ${e.message}")
             activo = false
         }
     }
 
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
         if (concedido) activo = true
-        else aviso = "Permiso de micrófono denegado. Habilítalo en los ajustes de la aplicación."
+        else aviso = t("Permiso de micrófono denegado. Habilítalo en los ajustes de la aplicación.", "Microphone permission denied. Enable it in the app settings.")
     }
 
     // Escucha desde que se abre: con el permiso ya dado no aparece ningún diálogo.
@@ -160,17 +160,17 @@ private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: Stri
     val ui = Ui(
         lectura = lecturaUi,
         activo = if (demo == null) activo else demo != "pausa",
-        modo = if (afinacion == null) "LIBRE" else fija?.let { "FIJA · ${afinacion.cuerdas[it].nota}" } ?: "AUTO",
+        modo = if (afinacion == null) t("LIBRE", "FREE") else fija?.let { t("FIJA · ${afinacion.cuerdas[it].nota}", "LOCK · ${afinacion.cuerdas[it].nota}") } ?: "AUTO",
         a4 = a4,
         instrumento = Selector(
-            "INSTRUMENTO", INSTRUMENTOS.map { it.nombre.uppercase() } + "LIBRE", ids.indexOf(instId).coerceAtLeast(0),
+            t("INSTRUMENTO", "INSTRUMENT"), INSTRUMENTOS.map { it.nombre.uppercase() } + t("LIBRE", "FREE"), ids.indexOf(instId).coerceAtLeast(0),
         ) {
             instId = ids[it]
             prefs.edit().putString("instrumento", ids[it]).apply()
         },
         afinacion = Selector(
-            "AFINACIÓN",
-            afinaciones.map { it.nombre.substringBefore(" (").uppercase() }.ifEmpty { listOf("CUALQUIER NOTA") },
+            t("AFINACIÓN", "TUNING"),
+            afinaciones.map { it.nombre.substringBefore(" (").uppercase() }.ifEmpty { listOf(t("CUALQUIER NOTA", "ANY NOTE")) },
             afinaciones.indexOf(afinacion).coerceAtLeast(0),
         ) {
             afinaciones.getOrNull(it)?.let { nueva ->
@@ -212,15 +212,15 @@ private fun Pantalla(temaPedido: String?, demo: String?, instrumentoPedido: Stri
         AlertDialog(
             onDismissRequest = { calibrando = false },
             containerColor = Panel,
-            title = { Text("Calibración", color = Hueso) },
+            title = { Text(t("Calibración", "Calibration"), color = Hueso) },
             text = {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     TextButton({ calibrar(a4 - 1) }) { Text("−", color = Ambar, fontSize = 30.sp) }
-                    Text("LA = $a4 Hz", color = Hueso, fontFamily = Mono, fontSize = 22.sp)
+                    Text(t("LA = $a4 Hz", "A4 = $a4 Hz"), color = Hueso, fontFamily = Mono, fontSize = 22.sp)
                     TextButton({ calibrar(a4 + 1) }) { Text("+", color = Ambar, fontSize = 30.sp) }
                 }
             },
-            confirmButton = { TextButton({ calibrando = false }) { Text("Listo", color = Ambar) } },
+            confirmButton = { TextButton({ calibrando = false }) { Text(t("Listo", "Done"), color = Ambar) } },
         )
     }
 }

@@ -1,7 +1,14 @@
 package com.edgarguitarist.afinador
 
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/**
+ * El texto en el idioma del dispositivo: español si está en español; si no, inglés.
+ * shortcut: los dos idiomas van escritos en cada sitio; con un tercero, pasarlos a strings.xml.
+ */
+fun t(es: String, en: String) = if (Locale.getDefault().language == "es") es else en
 
 /** Un selector de varias posiciones (instrumento, afinación). */
 class Selector(val titulo: String, val opciones: List<String>, val elegida: Int, val alElegir: (Int) -> Unit) {
@@ -55,11 +62,11 @@ class Ui(
         get() {
             val d = desvio
             return when {
-                !activo -> "EN PAUSA"
-                d == null -> "TOCA UNA CUERDA"
-                afinada -> "AFINADA"
-                d < 0 -> "%+d¢ · APRIETA".format(d.roundToInt())
-                else -> "%+d¢ · AFLOJA".format(d.roundToInt())
+                !activo -> t("EN PAUSA", "PAUSED")
+                d == null -> t("TOCA UNA CUERDA", "PLAY A STRING")
+                afinada -> t("AFINADA", "IN TUNE")
+                d < 0 -> t("%+d¢ · APRIETA", "%+d¢ · TUNE UP").format(d.roundToInt())
+                else -> t("%+d¢ · AFLOJA", "%+d¢ · TUNE DOWN").format(d.roundToInt())
             }
         }
 }

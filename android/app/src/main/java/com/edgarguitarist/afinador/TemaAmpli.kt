@@ -197,7 +197,7 @@ private fun Rejilla(modifier: Modifier, ui: Ui) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Placa(ui.alCambiarTema)
-            PistaTemas(Color(0xFF2A1C10), Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema))
+            PistaTemas(Color(0xFF2A1C10), Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = ui.alCambiarTema))
         }
         // El medidor manda: se lleva el alto que sobre, con su proporción; si falta alto, se estrecha y se ve tela.
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -284,12 +284,12 @@ private fun Placa(alTocar: () -> Unit) {
                 }
             }
             .clip(forma)
-            .clickable(role = Role.Button, onClickLabel = "Cambiar de tema", onClick = alTocar)
-            .semantics { contentDescription = "Afinador. Cambiar de tema" },
+            .clickable(role = Role.Button, onClickLabel = t("Cambiar de tema", "Change theme"), onClick = alTocar)
+            .semantics { contentDescription = t("Afinador. Cambiar de tema", "Tuner. Change theme") },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "Afinador",
+            t("Afinador", "Tuner"),
             Modifier.offset(y = (-3).dp),
             style = TextStyle(
                 fontFamily = Damion, fontSize = letra, lineHeight = letra,
@@ -310,7 +310,7 @@ private fun Medidor(modifier: Modifier, ui: Ui) {
     val letras = rememberTextMeasurer()
     Canvas(
         modifier.semantics {
-            contentDescription = ui.desvio?.let { "Medidor: desvío de ${it.roundToInt()} cents" } ?: "Medidor sin señal"
+            contentDescription = ui.desvio?.let { t("Medidor: desvío de ${it.roundToInt()} cents", "Meter: ${it.roundToInt()} cents off") } ?: t("Medidor sin señal", "Meter: no signal")
         },
     ) { dibujarMedidor(aguja, lampara, verde, letras) }
 }
@@ -517,14 +517,14 @@ private fun PanelDeControl(modifier: Modifier, ui: Ui) {
         }
         Row(
             Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(4.dp))
-                .clickable(role = Role.Button, onClickLabel = "Cambiar la calibración", onClick = ui.alCalibrar)
-                .semantics { contentDescription = "Calibración: LA = ${ui.a4} hercios" }
+                .clickable(role = Role.Button, onClickLabel = t("Cambiar la calibración", "Change the calibration"), onClick = ui.alCalibrar)
+                .semantics { contentDescription = t("Calibración: LA = ${ui.a4} hercios", "Calibration: A4 = ${ui.a4} hertz") }
                 .padding(horizontal = 8.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("CALIBRACIÓN", color = Tinta, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp)
+            Text(t("CALIBRACIÓN", "CALIBRATION"), color = Tinta, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp)
             Text(
-                "LA = ${ui.a4} Hz",
+                t("LA = ${ui.a4} Hz", "A4 = ${ui.a4} Hz"),
                 Modifier.background(Color(0xFF15130F), RoundedCornerShape(3.dp)).padding(horizontal = 8.dp, vertical = 1.dp),
                 color = Hueso, fontFamily = Mono, fontSize = 13.sp, letterSpacing = 1.sp,
             )
@@ -657,7 +657,7 @@ private fun Piloto(activo: Boolean) {
     val luz = encendido * latido
     Canvas(
         Modifier.padding(top = 2.dp).size(40.dp)
-            .semantics { contentDescription = if (activo) "Piloto encendido: escuchando" else "Piloto apagado: en pausa" },
+            .semantics { contentDescription = if (activo) t("Piloto encendido: escuchando", "Pilot light on: listening") else t("Piloto apagado: en pausa", "Pilot light off: paused") },
     ) {
         val r = size.minDimension / 2
         // Resplandor sobre el panel
@@ -715,10 +715,10 @@ private fun Palanca(activo: Boolean, alPulsar: () -> Unit) {
     Column(
         Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp))
             .clickable(role = Role.Button, onClick = alPulsar)
-            .semantics { contentDescription = if (activo) "Escucha encendida. Pausar" else "En pausa. Reanudar la escucha" },
+            .semantics { contentDescription = if (activo) t("Escucha encendida. Pausar", "Listening. Pause") else t("En pausa. Reanudar la escucha", "Paused. Resume listening") },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("ESCUCHA", color = if (activo) Tinta else Tinta.copy(alpha = 0.4f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
+        Text(t("ESCUCHA", "LISTEN"), color = if (activo) Tinta else Tinta.copy(alpha = 0.4f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
         Canvas(Modifier.size(64.dp, 76.dp)) {
             val c = center
             // Tuerca hexagonal
@@ -757,7 +757,7 @@ private fun Palanca(activo: Boolean, alPulsar: () -> Unit) {
             val bola = 6.8f.dp.toPx()
             drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFB0B4B8), Color(0xFF2E3134)), punta + Offset(-bola * 0.35f, -bola * 0.4f), bola * 1.5f), bola, punta)
         }
-        Text("PAUSA", color = if (activo) Tinta.copy(alpha = 0.4f) else TintaRoja, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
+        Text(t("PAUSA", "PAUSE"), color = if (activo) Tinta.copy(alpha = 0.4f) else TintaRoja, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
     }
 }
 
@@ -778,9 +778,9 @@ private fun Pulsador(modifier: Modifier, tecla: Tecla, latido: Float, alPulsar: 
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.sonando) ", sonando" else "") +
-                    (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.sonando) t(", sonando", ", sounding") else "") +
+                    (if (tecla.fijada) t(", fijada", ", locked") else "")
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -30,9 +30,9 @@ fun tonos(): Flow<Tono> = flow {
         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minimo, SALTO * 4 * 4),
     )
     try {
-        check(rec.state == AudioRecord.STATE_INITIALIZED) { "no está disponible" }
+        check(rec.state == AudioRecord.STATE_INITIALIZED) { t("no está disponible", "it is not available") }
         rec.startRecording()
-        check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "está en uso por otra aplicación" }
+        check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { t("está en uso por otra aplicación", "another app is using it") }
         val yin = Yin(FS)
         val ventana = FloatArray(yin.muestras) // siempre las últimas muestras, en orden
         var llenas = 0
@@ -40,7 +40,7 @@ fun tonos(): Flow<Tono> = flow {
         while (true) {
             currentCoroutineContext().ensureActive()
             val n = rec.read(bloque, 0, SALTO, AudioRecord.READ_BLOCKING)
-            check(n >= 0) { "dejó de responder (error $n)" }
+            check(n >= 0) { t("dejó de responder (error $n)", "it stopped responding (error $n)") }
             System.arraycopy(ventana, n, ventana, 0, ventana.size - n)
             System.arraycopy(bloque, 0, ventana, ventana.size - n, n)
             llenas = minOf(ventana.size, llenas + n)

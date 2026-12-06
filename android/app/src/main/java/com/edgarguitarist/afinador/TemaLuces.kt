@@ -95,22 +95,22 @@ fun TemaLuces(ui: Ui) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column(
                 Modifier.clip(RoundedCornerShape(6.dp))
-                    .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema)
+                    .clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = ui.alCambiarTema)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             ) {
-                Text("AFINADOR", color = Grabado, fontFamily = Bungee, fontSize = 26.sp, lineHeight = 28.sp, style = grabado)
-                Text("CROMÁTICO · 12 LUCES", color = GrabadoTenue, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp)
+                Text(t("AFINADOR", "TUNER"), color = Grabado, fontFamily = Bungee, fontSize = 26.sp, lineHeight = 28.sp, style = grabado)
+                Text(t("CROMÁTICO · 12 LUCES", "CHROMATIC · 12 LIGHTS"), color = GrabadoTenue, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp)
                 PistaTemas(GrabadoTenue)
             }
             Column(
                 Modifier.clip(RoundedCornerShape(6.dp))
-                    .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = ui.alCalibrar)
+                    .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), role = Role.Button, onClick = ui.alCalibrar)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text("CALIBRACIÓN", color = GrabadoTenue, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp)
+                Text(t("CALIBRACIÓN", "CALIBRATION"), color = GrabadoTenue, fontFamily = Barlow, fontSize = 11.sp, letterSpacing = 2.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("LA =", color = Grabado, fontFamily = Barlow, fontSize = 15.sp, style = grabado)
+                    Text(t("LA =", "A4 ="), color = Grabado, fontFamily = Barlow, fontSize = 15.sp, style = grabado)
                     Tambor("${ui.a4} Hz", Modifier.width(78.dp))
                 }
             }
@@ -273,7 +273,7 @@ private fun Circulo(modifier: Modifier, ui: Ui) {
     val tono = if (ui.afinada) Verde else Ambar
     Canvas(
         modifier.semantics {
-            contentDescription = if (lectura == null) "Sin señal" else "${lectura.nota}, desvío de ${desvio?.roundToInt()} cents"
+            contentDescription = if (lectura == null) t("Sin señal", "No signal") else t("${lectura.nota}, desvío de ${desvio?.roundToInt()} cents", "${lectura.nota}, ${desvio?.roundToInt()} cents off")
         },
     ) {
         val u = size.minDimension / 300f
@@ -330,7 +330,7 @@ private fun Circulo(modifier: Modifier, ui: Ui) {
         }
 
         // La octava: nueve LEDs pequeños con su número grabado debajo.
-        grabar(medidor, "OCTAVA", c + Offset(0f, -14 * u), (10 * u).toDp(), GrabadoTenue, espacio = 0.25f)
+        grabar(medidor, t("OCTAVA", "OCTAVE"), c + Offset(0f, -14 * u), (10 * u).toDp(), GrabadoTenue, espacio = 0.25f)
         for (k in 0..8) {
             val p = c + Offset((k - 4) * 14f * u, 4 * u)
             if (k == octava) halo(p, 14 * u, Ambar)
@@ -339,8 +339,8 @@ private fun Circulo(modifier: Modifier, ui: Ui) {
         }
 
         // El modo: tres LEDs, el de LIBRE incluido.
-        grabar(medidor, "MODO", c + Offset(0f, 42 * u), (10 * u).toDp(), GrabadoTenue, espacio = 0.25f)
-        listOf("AUTO", "FIJA", "LIBRE").forEachIndexed { k, nombre ->
+        grabar(medidor, t("MODO", "MODE"), c + Offset(0f, 42 * u), (10 * u).toDp(), GrabadoTenue, espacio = 0.25f)
+        listOf("AUTO", t("FIJA", "LOCK"), t("LIBRE", "FREE")).forEachIndexed { k, nombre ->
             val p = c + Offset((k - 1) * 38f * u, 58 * u)
             val activo = ui.modo.startsWith(nombre)
             if (activo) halo(p, 14 * u, Verde, 0.8f)
@@ -358,9 +358,9 @@ private fun Pilotos(ui: Ui) {
         Modifier.fillMaxWidth().semantics { contentDescription = ui.mensaje },
         Arrangement.SpaceEvenly, Alignment.CenterVertically,
     ) {
-        Piloto("APRIETA", Ambar, AmbarApagado, d != null && d < -CENTS_AFINADA)
-        Piloto("AFINADA", Verde, VerdeApagado, ui.afinada)
-        Piloto("AFLOJA", Ambar, AmbarApagado, d != null && d > CENTS_AFINADA)
+        Piloto(t("APRIETA", "TUNE UP"), Ambar, AmbarApagado, d != null && d < -CENTS_AFINADA)
+        Piloto(t("AFINADA", "IN TUNE"), Verde, VerdeApagado, ui.afinada)
+        Piloto(t("AFLOJA", "TUNE DOWN"), Ambar, AmbarApagado, d != null && d > CENTS_AFINADA)
     }
 }
 
@@ -475,8 +475,8 @@ private fun Pulsador(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar: () 
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             }
             .drawBehind {
                 val r = CornerRadius(5.dp.toPx())
@@ -516,11 +516,11 @@ private fun Pulsador(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar: () 
 private fun Escucha(ui: Ui, metal: ImageBitmap) {
     val luz = if (ui.activo) parpadeo(700, 0.2f) else 0f
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-        PilotoRedondo("SEÑAL", Verde, VerdeApagado, if (ui.lectura != null) 1f else 0f)
+        PilotoRedondo(t("SEÑAL", "SIGNAL"), Verde, VerdeApagado, if (ui.lectura != null) 1f else 0f)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("ESCUCHA", color = if (ui.activo) Grabado else GrabadoTenue, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
+            Text(t("ESCUCHA", "LISTEN"), color = if (ui.activo) Grabado else GrabadoTenue, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
             Palanca(ui.activo, metal, ui.alPausar)
-            Text("PAUSA", color = if (ui.activo) GrabadoTenue else Grabado, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
+            Text(t("PAUSA", "PAUSE"), color = if (ui.activo) GrabadoTenue else Grabado, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
         }
         PilotoRedondo("MIC", Rojo, RojoApagado, luz)
     }
@@ -544,7 +544,7 @@ private fun Palanca(activo: Boolean, metal: ImageBitmap, alCambiar: () -> Unit) 
     Canvas(
         Modifier.size(84.dp, 72.dp)
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Switch, onClick = alCambiar)
-            .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
+            .semantics { contentDescription = if (activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening") },
     ) {
         val c = center
         val d = 1.dp.toPx()

@@ -32,6 +32,7 @@ class CapturaTema {
         val ids = System.getProperty("captura.tema") ?: return // sin tema pedido no hay nada que dibujar
         val carpeta = System.getProperty("captura.salida") ?: "build/capturas"
         val estados = System.getProperty("captura.estados") ?: "afinando:guitar,afinada:ukulele,reposo:chromatic,pausa:guitar"
+        java.util.Locale.setDefault(java.util.Locale(System.getProperty("captura.idioma") ?: "es"))
         RuntimeEnvironment.setFontScale(1.1f)
         // Las luces parpadean sin fin: con el reloj suelto, la captura esperaría a que «terminen» y no acabaría.
         regla.mainClock.autoAdvance = false

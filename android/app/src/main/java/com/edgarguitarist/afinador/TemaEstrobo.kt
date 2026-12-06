@@ -177,7 +177,7 @@ private val grabado = TextStyle(shadow = Shadow(PinturaSombra.copy(alpha = 0.8f)
 private fun Insignia(alTocar: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(6.dp))
-            .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = alTocar)
+            .clickable(onClickLabel = t("Cambiar de tema", "Change theme"), role = Role.Button, onClick = alTocar)
             .drawBehind {
                 val r = CornerRadius(6.dp.toPx())
                 drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF2F3F5), Color(0xFF8C9094), Color(0xFFD9DBDE), Color(0xFF55585C))), cornerRadius = r)
@@ -191,8 +191,8 @@ private fun Insignia(alTocar: () -> Unit) {
             .padding(horizontal = 18.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("AFINADOR", color = Crema, fontFamily = Bungee, fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 2.sp)
-        Text("ESTROBOSCÓPICO · MOD. E-12", color = Color(0xFFC9A24A), fontFamily = Barlow, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 2.sp)
+        Text(t("AFINADOR", "TUNER"), color = Crema, fontFamily = Bungee, fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 2.sp)
+        Text(t("ESTROBOSCÓPICO · MOD. E-12", "STROBOSCOPIC · MOD. E-12"), color = Color(0xFFC9A24A), fontFamily = Barlow, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 2.sp)
         PistaTemas(Color(0xFFC9A24A), Modifier.padding(bottom = 2.dp))
     }
 }
@@ -244,10 +244,10 @@ private fun Ventana(modifier: Modifier, ui: Ui, metal: ImageBitmap) {
     BoxWithConstraints(
         modifier.semantics {
             contentDescription = when {
-                desvio == null -> "Disco quieto, sin señal"
-                ui.afinada -> "Disco quieto: afinada"
-                desvio < 0 -> "Disco girando a la izquierda: grave"
-                else -> "Disco girando a la derecha: aguda"
+                desvio == null -> t("Disco quieto, sin señal", "Disc still, no signal")
+                ui.afinada -> t("Disco quieto: afinada", "Disc still: in tune")
+                desvio < 0 -> t("Disco girando a la izquierda: grave", "Disc spinning left: flat")
+                else -> t("Disco girando a la derecha: aguda", "Disc spinning right: sharp")
             }
         },
     ) {
@@ -265,7 +265,7 @@ private fun Ventana(modifier: Modifier, ui: Ui, metal: ImageBitmap) {
         // Cada rótulo, junto a la cola de su flecha (a 45° del eje, por fuera del bisel).
         val diagonal = (radio + 30.dp) * 0.7071f
         val lado = 60.dp
-        for ((signo, texto, x) in listOf(Triple("♭", "GRAVE", maxWidth / 2 - diagonal), Triple("♯", "AGUDA", maxWidth / 2 + diagonal))) {
+        for ((signo, texto, x) in listOf(Triple("♭", t("GRAVE", "FLAT"), maxWidth / 2 - diagonal), Triple("♯", t("AGUDA", "SHARP"), maxWidth / 2 + diagonal))) {
             Box(
                 Modifier.size(lado).offset(x - lado / 2, (centroY - diagonal - lado / 2).coerceAtLeast(0.dp)),
                 contentAlignment = Alignment.Center,
@@ -544,8 +544,8 @@ private fun TeclaDeCuerda(modifier: Modifier, tecla: Tecla, luz: Float, alPulsar
         modifier.fillMaxHeight()
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = alPulsar)
             .semantics {
-                contentDescription = "Cuerda ${tecla.numero}, ${tecla.completa}" +
-                    (if (tecla.afinada) ", afinada" else "") + (if (tecla.fijada) ", fijada" else "")
+                contentDescription = t("Cuerda ${tecla.numero}, ${tecla.completa}", "String ${tecla.numero}, ${tecla.completa}") +
+                    (if (tecla.afinada) t(", afinada", ", in tune") else "") + (if (tecla.fijada) t(", fijada", ", locked") else "")
             }
             .drawBehind {
                 val radio = 8.dp.toPx()
@@ -611,7 +611,7 @@ private fun Interruptor(activo: Boolean, metal: ImageBitmap, alPulsar: () -> Uni
     Row(
         Modifier.clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClick = alPulsar)
-            .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" }
+            .semantics { contentDescription = if (activo) t("Pausar la escucha", "Pause listening") else t("Reanudar la escucha", "Resume listening") }
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -636,8 +636,8 @@ private fun Interruptor(activo: Boolean, metal: ImageBitmap, alPulsar: () -> Uni
             drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFF9A9EA2), Color(0xFF3A3C3E)), punta + Offset(-1.dp.toPx(), -1.5f.dp.toPx()), 5.dp.toPx()), 4.5f.dp.toPx(), punta)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("ESCUCHA", color = Pintura, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
-            Text("PAUSA", color = Pintura, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
+            Text(t("ESCUCHA", "LISTEN"), color = Pintura, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
+            Text(t("PAUSA", "PAUSE"), color = Pintura, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp, style = grabado)
         }
         Canvas(Modifier.size(30.dp)) {
             val r = 7.dp.toPx()
@@ -654,7 +654,7 @@ private fun Interruptor(activo: Boolean, metal: ImageBitmap, alPulsar: () -> Uni
 private fun PlacaDeCaracteristicas(a4: Int, alTocar: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(4.dp))
-            .clickable(onClickLabel = "Cambiar la calibración", role = Role.Button, onClick = alTocar)
+            .clickable(onClickLabel = t("Cambiar la calibración", "Change the calibration"), role = Role.Button, onClick = alTocar)
             .drawBehind {
                 val r = CornerRadius(4.dp.toPx())
                 drawRoundRect(Color.Black.copy(alpha = 0.4f), Offset(1.dp.toPx(), 2.dp.toPx()), size, r)
@@ -669,8 +669,8 @@ private fun PlacaDeCaracteristicas(a4: Int, alTocar: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("LA = $a4 Hz", color = Color(0xFF231A08), fontFamily = Mono, fontSize = 16.sp, letterSpacing = 1.sp)
-        Text("CALIBRACIÓN · 117 V ~", color = Color(0xFF3E3115), fontFamily = Barlow, fontSize = 10.sp, letterSpacing = 1.5.sp)
+        Text(t("LA = $a4 Hz", "A4 = $a4 Hz"), color = Color(0xFF231A08), fontFamily = Mono, fontSize = 16.sp, letterSpacing = 1.sp)
+        Text(t("CALIBRACIÓN · 117 V ~", "CALIBRATION · 117 V ~"), color = Color(0xFF3E3115), fontFamily = Barlow, fontSize = 10.sp, letterSpacing = 1.5.sp)
     }
 }
 

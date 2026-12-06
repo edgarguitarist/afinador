@@ -66,7 +66,7 @@ object Actualizador {
                 .firstOrNull { it.getString("name").endsWith(".apk") } ?: return@runCatching null
             Nueva(version, j.optString("body").replace("**", "").replace("`", "").trim(),
                 a.getString("browser_download_url"), a.optLong("size"))
-        }.onFailure { Log.w(TAG, "No se pudo consultar la versión nueva", it) }.getOrNull()
+        }.onFailure { Log.w(TAG, t("No se pudo consultar la versión nueva", "Could not check for a new version"), it) }.getOrNull()
     }
 
     /** Android no deja actualizar encima si la firma cambió; el APK sin firma legible se deja al instalador. */
@@ -113,7 +113,7 @@ object Actualizador {
         }
         if (n.tam > 0 && f.length() != n.tam) {
             f.delete()
-            error("la descarga quedó incompleta")
+            error(t("la descarga quedó incompleta", "the download was incomplete"))
         }
         f
     }
@@ -145,7 +145,7 @@ object Actualizador {
             setRequestProperty("User-Agent", "Afinador") // la API de GitHub rechaza pedidos sin User-Agent
             connectTimeout = 15_000
             readTimeout = 30_000
-            if (responseCode != 200) error("GitHub respondió $responseCode")
+            if (responseCode != 200) error(t("GitHub respondió $responseCode", "GitHub answered $responseCode"))
         }
 }
 
@@ -165,11 +165,11 @@ fun AvisoActualizacion() {
         val f = esperandoPermiso ?: return@rememberLauncherForActivityResult
         esperandoPermiso = null
         if (ctx.packageManager.canRequestPackageInstalls()) Actualizador.instalar(ctx, f)
-        else error = "Sin el permiso «Instalar apps desconocidas» para Afinador, Android no deja instalar la actualización."
+        else error = t("Sin el permiso «Instalar apps desconocidas» para Afinador, Android no deja instalar la actualización.", "Without the “Install unknown apps” permission for Afinador, Android will not install the update.")
     }
     val instalar: (File) -> Unit = { f ->
         if (!Actualizador.mismaFirma(ctx, f)) {
-            error = "Esta versión está firmada con otra llave que la instalada. Desinstala Afinador una vez e instala el APK nuevo."
+            error = t("Esta versión está firmada con otra llave que la instalada. Desinstala Afinador una vez e instala el APK nuevo.", "This version is signed with a different key than the installed one. Uninstall Afinador once and install the new APK.")
         } else if (!ctx.packageManager.canRequestPackageInstalls()) {
             esperandoPermiso = f
             permiso.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
@@ -179,14 +179,14 @@ fun AvisoActualizacion() {
     AlertDialog(
         onDismissRequest = { if (progreso == null) cerrar() },
         containerColor = Panel,
-        title = { Text("Afinador ${n.version} disponible", color = Color.White) },
+        title = { Text(t("Afinador ${n.version} disponible", "Afinador ${n.version} available"), color = Color.White) },
         text = {
             Column {
-                Text(n.notas.ifBlank { "Hay una versión nueva de Afinador." }, color = Apagado, fontSize = 14.sp)
+                Text(n.notas.ifBlank { t("Hay una versión nueva de Afinador.", "There is a new version of Afinador.") }, color = Apagado, fontSize = 14.sp)
                 progreso?.let { p ->
                     Spacer(Modifier.height(16.dp))
                     LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth(), color = Ambar)
-                    Text("Bajando… ${(p * 100).toInt()} %", color = Apagado, fontSize = 12.sp)
+                    Text(t("Bajando… ${(p * 100).toInt()} %", "Downloading… ${(p * 100).toInt()} %"), color = Apagado, fontSize = 12.sp)
                 }
                 error?.let {
                     Spacer(Modifier.height(12.dp))
@@ -204,18 +204,18 @@ fun AvisoActualizacion() {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        error = "No se pudo bajar: ${e.message ?: e}"
+                        error = t("No se pudo bajar: ${e.message ?: e}", "Download failed: ${e.message ?: e}")
                     } finally {
                         progreso = null
                     }
                 }
             }) {
                 val mb = if (n.tam > 0) " (%.1f MB)".format(n.tam / 1048576.0) else ""
-                Text(if (progreso == null) "Actualizar$mb" else "Bajando…", color = Ambar)
+                Text(if (progreso == null) t("Actualizar$mb", "Update$mb") else t("Bajando…", "Downloading…"), color = Ambar)
             }
         },
         dismissButton = {
-            if (progreso == null) TextButton(onClick = cerrar) { Text("Ahora no", color = Apagado) }
+            if (progreso == null) TextButton(onClick = cerrar) { Text(t("Ahora no", "Not now"), color = Apagado) }
         },
     )
 }

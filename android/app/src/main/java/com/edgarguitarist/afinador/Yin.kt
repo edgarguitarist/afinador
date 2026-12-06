@@ -15,8 +15,8 @@ class Tono(val freq: Double, val claridad: Double, val rms: Double)
  */
 class Yin(
     private val fs: Int,
-    fMin: Double = 55.0, // A1: cubre drop C con margen
-    fMax: Double = 1600.0, // por encima del A4 del ukelele con margen
+    fMin: Double = 29.0, // por debajo del Si grave (B0, 30,9 Hz) de un bajo de 5 cuerdas
+    fMax: Double = 1600.0, // por encima del Mi agudo (E5) de violín y charango, con margen
     private val ventana: Int = 2048,
     private val umbral: Float = 0.12f,
 ) {

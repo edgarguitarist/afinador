@@ -108,8 +108,8 @@ fun TemaEstrobo(ui: Ui) {
     val martillado = ImageBitmap.imageResource(R.drawable.estrobo_martillado)
     val densidad = LocalDensity.current.density
     val esmalte = remember(martillado, densidad) {
-        // Una tesela cada ~72 dp (golpes de ~5 dp), sea cual sea la densidad de la pantalla.
-        val escala = 72f * densidad / 256f
+        // Una tesela cada ~288 dp (golpes de ~5 dp), sea cual sea la densidad de la pantalla.
+        val escala = 288f * densidad / 1024f
         ShaderBrush(
             BitmapShader(martillado.asAndroidBitmap(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
                 .apply { setLocalMatrix(Matrix().apply { setScale(escala, escala) }) },

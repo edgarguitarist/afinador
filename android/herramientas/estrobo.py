@@ -1,11 +1,13 @@
 # Textura de esmalte martillado (hammertone) gris verdoso, el de los aparatos de taller de los años 60. Es un mosaico
+# grande (una tesela cubre 288 dp) para que el dibujo no se vea repetido en la chapa.
 # (se repite sin costura en los dos ejes) y ya viene iluminada desde arriba a la izquierda; el bisel lo pone el tema.
 #   uso: python estrobo.py ../app/src/main/res/drawable-nodpi/estrobo_martillado.webp
 import sys
 import numpy as np
+from scipy.spatial import cKDTree
 from PIL import Image
 
-N = 256
+N = 1024
 rng = np.random.default_rng(23)
 
 def ruido(suave):
@@ -19,13 +21,9 @@ def ruido(suave):
 
 # Los golpes del martillado: la distancia al golpe más cercano (con vecinos envueltos para el mosaico) da conos
 # que, suavizados, quedan como hoyuelos redondos con crestas blandas entre ellos.
-puntos = rng.uniform(0, N, size=(110, 2))
+puntos = rng.uniform(0, N, size=(1760, 2))
 y, x = np.mgrid[0:N, 0:N].astype(float)
-d1 = np.full((N, N), 1e9)
-for px, py in puntos:
-    for ox in (-N, 0, N):
-        for oy in (-N, 0, N):
-            d1 = np.minimum(d1, np.hypot(x - px - ox, y - py - oy))
+d1 = cKDTree(puntos, boxsize=N).query(np.stack([x.ravel(), y.ravel()], axis=1))[0].reshape(N, N)
 
 def suavizar(v, suave):
     f = np.fft.fftfreq(N)
@@ -45,6 +43,5 @@ brillo = np.clip(n @ H, 0, 1) ** 30               # esmalte: brillo vivo pero pe
 base = np.array([0.50, 0.56, 0.55])                # gris verdoso de laboratorio
 v = 0.80 + 0.55 * (difusa - difusa.mean())
 rgb = base[None, None, :] * v[..., None] + brillo[..., None] * 0.14
-rgb *= (1 + ruido(30) * 0.04)[..., None]           # el esmalte no es parejo del todo
 rgb += rng.normal(scale=0.006, size=rgb.shape)
-Image.fromarray((rgb.clip(0, 1) * 255).astype(np.uint8), "RGB").save(sys.argv[1], quality=92, method=6)
+Image.fromarray((rgb.clip(0, 1) * 255).astype(np.uint8), "RGB").save(sys.argv[1], quality=82, method=6)

@@ -286,6 +286,8 @@ private fun PanelFrontal(modifier: Modifier, ui: Ui) {
         val arco = minOf(maxWidth * 0.36f, 138.dp)
         // La pantalla, pequeña y apaisada; si el panel es bajo, se encoge antes que nada.
         val ancho = minOf(maxWidth * 0.74f, (maxHeight - arco - 78.dp) * 1.5f, 280.dp)
+        // Con alto de sobra la pantalla crece hacia abajo (menos apaisada) en vez de dejar panel vacío.
+        val alto = (maxHeight - arco - 114.dp).coerceIn(ancho / 1.5f, ancho / 1.15f)
         Column(
             Modifier.fillMaxSize()
                 .drawBehind {
@@ -302,7 +304,7 @@ private fun PanelFrontal(modifier: Modifier, ui: Ui) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Arco(Modifier.fillMaxWidth().height(arco), ui, texto)
-            Lcd(Modifier.size(ancho, ancho / 1.5f), ui)
+            Lcd(Modifier.size(ancho, alto), ui)
             Indicadores(ui)
         }
         if (ui.aviso.isNotEmpty()) {

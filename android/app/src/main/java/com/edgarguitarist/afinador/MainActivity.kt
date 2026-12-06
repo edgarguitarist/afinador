@@ -60,6 +60,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -73,6 +75,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -85,6 +88,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -148,8 +153,6 @@ private fun Pantalla() {
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
     var calibrando by remember { mutableStateOf(false) }
-    // Temporal: mientras se elige interruptor, tocar el título pasa al siguiente de los seis candidatos.
-    var boton by remember { mutableIntStateOf(prefs.getInt("boton", 1)) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -238,15 +241,9 @@ private fun Pantalla() {
             if (afinacion == null) "LIBRE" else fija?.let { "FIJA · ${afinacion.cuerdas[it].nota}" } ?: "AUTO",
         )
 
-        Column(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Probar el siguiente interruptor") {
-                boton = boton % 6 + 1
-                prefs.edit().putInt("boton", boton).apply()
-            },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
-            Text("BOTÓN $boton DE 6 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
+            Text("CROMÁTICO · GUITARRA · UKELELE", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 3.sp)
         }
 
         Row(Modifier.fillMaxWidth()) {
@@ -317,7 +314,7 @@ private fun Pantalla() {
             }
         }
 
-        Interruptor(boton, activo) {
+        Interruptor(activo) {
             aviso = ""
             if (activo) activo = false else permiso.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -490,15 +487,32 @@ private fun Perilla(
     }
 }
 
-/** El interruptor de pie, de metal: arandela, tuerca hexagonal y botón. Pausa o reanuda la escucha. */
+/**
+ * El interruptor de pie: una base negra y lisa como la de las perillas y, encima, la tapa de metal torneado.
+ * La tapa es una textura (res/drawable-nodpi/metal_torneado.webp, generada con herramientas/metal.py),
+ * no un degradado: los surcos y reflejos del acero no salen bien pintados a mano.
+ */
 @Composable
-private fun Interruptor(estilo: Int, activo: Boolean, alPisar: () -> Unit) {
+private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
+    val metal = ImageBitmap.imageResource(R.drawable.metal_torneado)
     Canvas(
         Modifier.size(96.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClick = alPisar)
             .semantics { contentDescription = if (activo) "Pausar la escucha" else "Reanudar la escucha" },
     ) {
-        dibujarInterruptor(estilo, activo)
+        val r = size.minDimension / 2
+        drawCircle(Sombra, r * 0.94f, center + Offset(0f, r * 0.06f))
+        drawCircle(Color(0xFF080808), r * 0.94f)
+        drawCircle(Color(0xFF191919), r * 0.9f)
+        drawCircle(Color.White.copy(alpha = 0.09f), r * 0.9f, style = Stroke(r * 0.02f))
+        drawCircle(Color(0xFF040404), r * 0.74f) // ranura entre la base y la tapa
+        val radio = r * 0.7f
+        drawImage(
+            metal,
+            dstOffset = IntOffset((center.x - radio).roundToInt(), (center.y - radio).roundToInt()),
+            dstSize = IntSize((radio * 2).roundToInt(), (radio * 2).roundToInt()),
+            filterQuality = FilterQuality.High,
+        )
     }
     val parpadeo by rememberInfiniteTransition(label = "escucha")
         .animateFloat(1f, 0.2f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "escucha")
@@ -551,81 +565,6 @@ private fun DrawScope.dibujarPerilla(giro: Float, u: Float) {
     drawCircle(Color.White.copy(alpha = 0.12f), 26 * u, style = Stroke(1.2f * u))
     rotate(giro) {
         drawLine(Hueso, Offset(center.x, center.y - 36.5f * u), Offset(center.x, center.y - 9 * u), 4 * u, StrokeCap.Round)
-    }
-}
-
-private val CROMO = listOf(0xFFF6F6F4, 0xFF8A8A86, 0xFFEDEDEA, 0xFF74746F, 0xFFDFDFDC, 0xFF8E8E8A).map { Color(it) }
-private val LATON = listOf(0xFFF9E7B0, 0xFFA8843C, 0xFFF1D992, 0xFF8E6C2A, 0xFFE6C777, 0xFFA98A45).map { Color(it) }
-
-/** Metal pulido: bandas claras y oscuras atravesando la pieza, con la inclinación dada. */
-private fun DrawScope.metal(grados: Double, colores: List<Color> = CROMO): Brush {
-    val d = Offset(cos(Math.toRadians(grados)).toFloat(), sin(Math.toRadians(grados)).toFloat()) * (size.minDimension / 2)
-    return Brush.linearGradient(
-        *listOf(0f, 0.22f, 0.42f, 0.62f, 0.82f, 1f).zip(colores).toTypedArray(), start = center - d, end = center + d,
-    )
-}
-
-/** Los seis interruptores candidatos. */
-private fun DrawScope.dibujarInterruptor(estilo: Int, activo: Boolean) {
-    val r = size.minDimension / 2
-    val pulido = listOf(Color.White, Color(0xFFDCDCD9), Color(0xFF9B9B97), Color(0xFF6A6A66))
-    fun domo(radio: Float, colores: List<Color> = pulido, filo: Float = 0.55f) {
-        drawCircle(Brush.radialGradient(colores, center + Offset(-radio * 0.32f, -radio * 0.38f), radio * 1.35f), radio)
-        drawCircle(Color.White.copy(alpha = filo), radio, style = Stroke(r * 0.02f))
-    }
-    fun arandela(colores: List<Color> = CROMO) {
-        drawCircle(Color(0xFF3B2A06), r)
-        drawCircle(metal(50.0, colores), r * 0.95f)
-        drawCircle(Color(0xFF4A4A46), r * 0.95f, style = Stroke(r * 0.03f))
-    }
-    when (estilo) {
-        1, 4 -> { // arandela, tuerca hexagonal y botón: en cromo (1) o en latón (4)
-            val m = if (estilo == 1) CROMO else LATON
-            arandela(m)
-            val tuerca = Path().apply {
-                for (k in 0 until 6) {
-                    val a = Math.toRadians(60.0 * k + 30)
-                    val x = center.x + r * 0.78f * cos(a).toFloat()
-                    val y = center.y + r * 0.78f * sin(a).toFloat()
-                    if (k == 0) moveTo(x, y) else lineTo(x, y)
-                }
-                close()
-            }
-            drawPath(tuerca, metal(140.0, m))
-            drawPath(tuerca, Color(0xFF3F3F3B), style = Stroke(r * 0.03f))
-            drawCircle(Color(0xFF2B2B28), r * 0.56f)
-            drawCircle(metal(20.0, m), r * 0.52f)
-            if (estilo == 1) domo(r * 0.44f)
-            else domo(r * 0.44f, listOf(Color(0xFFFFF6D8), Color(0xFFEBD396), Color(0xFFB58E45), Color(0xFF7A5E24)))
-        }
-        2 -> { // domo grande y liso
-            arandela()
-            drawCircle(Color(0xFF2B2B28), r * 0.8f)
-            domo(r * 0.74f)
-        }
-        3 -> { // tapa de goma negra con aro cromado
-            arandela()
-            drawCircle(Color(0xFF151513), r * 0.8f)
-            domo(r * 0.72f, listOf(Color(0xFF5A5A5A), Color(0xFF2A2A2A), Color(0xFF121212), Color(0xFF060606)), 0.12f)
-            for (k in 1..3) drawCircle(Color.White.copy(alpha = 0.07f), r * 0.72f * k / 4f, style = Stroke(r * 0.025f))
-        }
-        5 -> { // aro de luz: rojo encendido mientras escucha
-            arandela()
-            drawCircle(Color(0xFF1A1210), r * 0.82f)
-            if (activo) drawCircle(Color(0xFFFF2A2A).copy(alpha = 0.35f), r * 0.82f)
-            drawCircle(if (activo) Color(0xFFFF3B30) else Color(0xFF5A1010), r * 0.73f, style = Stroke(r * 0.09f))
-            drawCircle(Color(0xFF2B2B28), r * 0.64f)
-            domo(r * 0.6f)
-        }
-        else -> { // corona moleteada alrededor del botón
-            arandela()
-            drawCircle(Color(0xFF55554F), r * 0.82f)
-            for (k in 0 until 48) rotate(k * 7.5f) {
-                drawLine(Color(0xFFEDEDEA), Offset(center.x, center.y - r * 0.81f), Offset(center.x, center.y - r * 0.64f), r * 0.035f)
-            }
-            drawCircle(Color(0xFF2B2B28), r * 0.62f)
-            domo(r * 0.56f)
-        }
     }
 }
 

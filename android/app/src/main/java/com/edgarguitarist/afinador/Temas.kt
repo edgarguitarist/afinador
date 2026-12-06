@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.pow
 
 /** Un tema: otra piel para el mismo afinador. Solo dibuja la [Ui] que recibe. */
 class Tema(val id: String, val nombre: String, val contenido: @Composable (Ui) -> Unit)
@@ -43,6 +44,10 @@ class Tema(val id: String, val nombre: String, val contenido: @Composable (Ui) -
 /** Los temas disponibles; el primero es el de fábrica. */
 val TEMAS = listOf(
     Tema("pedal-mostaza", "Pedal mostaza") { TemaPedal(it, PEDAL_MOSTAZA) },
+    Tema("pedal-pisador", "Pedal de pisador") { TemaPisador(it) },
+    Tema("caja-aluminio", "Caja de aluminio") { TemaAluminio(it) },
+    Tema("digital-azul", "Multiefectos digital") { TemaDigital(it) },
+    Tema("amplificador", "Amplificador") { TemaAmpli(it) },
     Tema("pedal-lila", "Pedal lila") { TemaPedal(it, PEDAL_LILA) },
     Tema("pedal-celeste", "Pedal celeste") { TemaPedal(it, PEDAL_CELESTE) },
     Tema("pedal-rosa", "Pedal rosa") { TemaPedal(it, PEDAL_ROSA) },
@@ -50,17 +55,38 @@ val TEMAS = listOf(
     Tema("pedal-negro", "Pedal negro") { TemaPedal(it, PEDAL_NEGRO) },
 )
 
-/** Una [Ui] de muestra para las miniaturas: guitarra estándar, la segunda cuerda sonando un poco grave. */
-private fun uiDeMuestra(): Ui {
-    val afinacion = INSTRUMENTOS[0].afinaciones[0]
-    val cuerdas = afinacion.cuerdas
+/**
+ * Una [Ui] de muestra, sin micrófono: para las miniaturas de la pedalera y para las capturas.
+ * [demo]: reposo | afinando (segunda cuerda a −12 cents, la primera ya afinada) | afinada | pausa.
+ * [instrumento]: guitar | ukulele | chromatic (modo LIBRE).
+ */
+internal fun uiDeMuestra(demo: String = "afinando", instrumento: String = "guitar"): Ui {
+    val elegido = INSTRUMENTOS.find { it.id == instrumento }
+    val cuerdas = elegido?.afinaciones?.get(0)?.cuerdas.orEmpty()
+    val suena = cuerdas.getOrNull(1)
+    fun muestra(cents: Double, afinada: Boolean) = Lectura(
+        suena?.nota ?: "A2", cents, cents,
+        semiAFrecuencia(suena?.semi ?: -24, 440) * 2.0.pow(cents / 1200), if (suena != null) 1 else null, afinada,
+    )
+    val lectura = when (demo) {
+        "afinando" -> muestra(-12.0, false)
+        "afinada" -> muestra(1.0, true)
+        else -> null
+    }
     val nada: (Int) -> Unit = {}
     return Ui(
-        lectura = Lectura(cuerdas[1].nota, -12.0, -12.0, 109.2, 1, false),
-        activo = true, modo = "AUTO", a4 = 440,
-        instrumento = Selector("INSTRUMENTO", listOf("GUITARRA", "UKELELE", "LIBRE"), 0, nada),
-        afinacion = Selector("AFINACIÓN", INSTRUMENTOS[0].afinaciones.map { it.nombre.substringBefore(" (").uppercase() }, 0, nada),
-        teclas = cuerdas.mapIndexed { i, c -> Tecla(c.nota.trimEnd { it.isDigit() }, c.nota, cuerdas.size - i, i == 0, i == 1, false) },
+        lectura = lectura, activo = demo != "pausa", modo = if (elegido == null) "LIBRE" else "AUTO", a4 = 440,
+        instrumento = Selector(
+            "INSTRUMENTO", INSTRUMENTOS.map { it.nombre.uppercase() } + "LIBRE",
+            INSTRUMENTOS.indexOf(elegido).let { if (it < 0) INSTRUMENTOS.size else it }, nada,
+        ),
+        afinacion = Selector(
+            "AFINACIÓN",
+            elegido?.afinaciones?.map { it.nombre.substringBefore(" (").uppercase() } ?: listOf("CUALQUIER NOTA"), 0, nada,
+        ),
+        teclas = cuerdas.mapIndexed { i, c ->
+            Tecla(c.nota.trimEnd { it.isDigit() }, c.nota, cuerdas.size - i, lectura != null && i == 0, lectura != null && i == 1, false)
+        },
         aviso = "", alFijar = nada, alPausar = {}, alCalibrar = {}, alCambiarTema = {},
     )
 }

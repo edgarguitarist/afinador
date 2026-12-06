@@ -49,6 +49,21 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+
+    // Capturas de los temas en la PC, sin emulador (herramientas/captura-pc.sh): Robolectric dibuja la
+    // pantalla de verdad y Roborazzi la guarda como PNG.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { prueba ->
+                prueba.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                prueba.systemProperty("roborazzi.test.record", "true")
+                for (clave in listOf("tema", "estados", "salida")) {
+                    (project.findProperty("captura.$clave") as String?)?.let { prueba.systemProperty("captura.$clave", it) }
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -60,4 +75,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.39.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

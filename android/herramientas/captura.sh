@@ -14,6 +14,12 @@ until mkdir "$CANDADO" 2>/dev/null; do
     if [ $i -gt 40 ]; then rmdir "$CANDADO" 2>/dev/null; i=0; fi
 done
 trap 'rmdir "$CANDADO" 2>/dev/null' EXIT
+# El emulador puede haberse reiniciado: esperar a que vuelva a estar listo (hasta 3 minutos).
+j=0
+until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '')" = 1 ]; do
+    sleep 3; j=$((j + 1)); [ $j -gt 60 ] && { echo "el emulador no responde" >&2; exit 1; }
+done
+if ! "$ADB" shell pm path "$PKG" >/dev/null 2>&1; then echo "la app $PKG no está instalada: instálala con adb install -r" >&2; exit 1; fi
 "$ADB" shell am start -S -n "$PKG/com.edgarguitarist.afinador.MainActivity" --es tema "$2" --es demo "$3" --es instrumento "${5:-guitar}" >/dev/null || exit 1
 sleep 3
 "$ADB" exec-out screencap -p > "$4.cruda" || exit 1

@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -128,8 +129,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(darkColorScheme(primary = Ambar, background = Mesa, surface = Panel, onSurface = Hueso)) {
-                Pantalla()
-                AvisoActualizacion()
+                if (intent.getBooleanExtra("galeria", false)) Galeria() else {
+                    Pantalla()
+                    AvisoActualizacion()
+                }
             }
         }
     }
@@ -289,6 +292,21 @@ private fun Pantalla() {
                         Spacer(Modifier.width(5.dp))
                         Text(cuerda.nota.trimEnd { it.isDigit() }, color = Hueso, fontFamily = Bungee, fontSize = 15.sp)
                     }
+                }
+            }
+        }
+
+        if (afinacion == null) {
+            val sonando = lectura?.nota?.trimEnd { it.isDigit() }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                for (nota in listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")) {
+                    val luce = nota == sonando
+                    Box(
+                        Modifier.weight(1f).height(48.dp)
+                            .then(if (luce) Modifier.resplandor(Ambar, 8.dp) else Modifier)
+                            .clip(RoundedCornerShape(8.dp)).background(if (luce) Ambar else Negro),
+                        Alignment.Center,
+                    ) { Text(nota, color = if (luce) Tinta else Hueso, fontFamily = Bungee, fontSize = 10.sp, maxLines = 1) }
                 }
             }
         }
@@ -456,41 +474,7 @@ private fun Perilla(
                     Offset(center.x + 53 * u * sin(a).toFloat(), center.y - 53 * u * cos(a).toFloat()),
                 )
             }
-            // Falda de baquelita: ocho lóbulos anchos separados por muescas, como un engranaje romo.
-            val falda = Path().apply {
-                for (k in 0 until 180) {
-                    val t = Math.toRadians(k * 2.0)
-                    val radio = 45 * u * (1 - 0.14f * abs(sin(4 * t)).pow(4).toFloat())
-                    val x = center.x + radio * sin(t).toFloat()
-                    val y = center.y - radio * cos(t).toFloat()
-                    if (k == 0) moveTo(x, y) else lineTo(x, y)
-                }
-                close()
-            }
-            translate(0f, 3.5f * u) { rotate(giro, center) { drawPath(falda, Sombra) } }
-            rotate(giro) { drawPath(falda, Color(0xFF131313)) }
-            // El brillo no gira con la perilla: la luz viene de arriba a la izquierda.
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = 0.28f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u,
-                ),
-                38 * u,
-            )
-            drawCircle(Color(0xFF070707), 31 * u)
-            val d = Offset(20 * u, 20 * u)
-            drawCircle(
-                Brush.linearGradient(
-                    0f to Color(0xFFFFF7DC), 0.25f to Color(0xFFC6A054), 0.45f to Color(0xFFF6E2A8),
-                    0.7f to Color(0xFFA9843A), 1f to Color(0xFFE8CC86),
-                    start = center - d, end = center + d,
-                ),
-                27 * u,
-            )
-            drawCircle(Color(0xFF5E4718), 27 * u, style = Stroke(1.2f * u))
-            drawCircle(Color.White.copy(alpha = 0.5f), 25 * u, style = Stroke(0.8f * u))
-            rotate(giro) {
-                drawLine(Hueso, Offset(center.x, center.y - 43 * u), Offset(center.x, center.y - 29 * u), 3.5f * u, StrokeCap.Round)
-            }
+            dibujarPerilla(ESTILO_PERILLA, giro, u)
         }
         Text(
             etiqueta,
@@ -554,6 +538,147 @@ private fun Interruptor(activo: Boolean, alPisar: () -> Unit) {
                 .clip(CircleShape).background(Color(0xFF5A1010))
                 .background(if (activo) Color(0xFFFF2A2A).copy(alpha = parpadeo) else Color.Transparent),
         )
+    }
+}
+
+private const val ESTILO_PERILLA = 1
+
+private fun DrawScope.lobulos(n: Int, radio: Float, hondo: Float, filo: Int) = Path().apply {
+    for (k in 0 until 180) {
+        val t = Math.toRadians(k * 2.0)
+        val r = radio * (1 - hondo * abs(sin(n / 2.0 * t)).pow(filo).toFloat())
+        val x = center.x + r * sin(t).toFloat()
+        val y = center.y - r * cos(t).toFloat()
+        if (k == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+/** Metal torneado: base con brillo y dos pares de reflejos en abanico, de borde suave. */
+private fun DrawScope.torneado(radio: Float, claro: Color, oscuro: Color) {
+    drawCircle(Brush.radialGradient(listOf(claro, oscuro), center, radio * 1.15f), radio)
+    val caja = Offset(center.x - radio, center.y - radio)
+    val lado = Size(radio * 2, radio * 2)
+    for (i in 1..6) {
+        for (a in listOf(-135f, 45f)) drawArc(Color.White.copy(alpha = 0.085f), a - 7f * i, 14f * i, true, caja, lado)
+        for (a in listOf(-45f, 135f)) drawArc(Color.Black.copy(alpha = 0.05f), a - 7f * i, 14f * i, true, caja, lado)
+    }
+    drawCircle(Color.Black.copy(alpha = 0.45f), radio, style = Stroke(radio * 0.045f))
+    drawCircle(Color.White.copy(alpha = 0.5f), radio * 0.93f, style = Stroke(radio * 0.03f))
+}
+
+/** Las perillas candidatas. [u] es la unidad de dibujo: el lienzo mide 116 u de lado. */
+private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
+    fun marca(color: Color, desde: Float, hasta: Float, ancho: Float = 3.5f) = rotate(giro) {
+        drawLine(color, Offset(center.x, center.y - desde * u), Offset(center.x, center.y - hasta * u), ancho * u, StrokeCap.Round)
+    }
+    fun sombra(forma: Path) = translate(0f, 3.5f * u) { rotate(giro, center) { drawPath(forma, Sombra) } }
+    fun sombraRedonda(radio: Float) = drawCircle(Sombra, radio * u, center + Offset(0f, 3.5f * u))
+    // El brillo no gira con la perilla: la luz viene de arriba a la izquierda.
+    fun brillo(radio: Float) = drawCircle(
+        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u),
+        radio * u,
+    )
+    val oro = Color(0xFFF7E6B4) to Color(0xFFB08A42)
+    val plata = Color(0xFFF4F4F2) to Color(0xFF8B8B87)
+    when (estilo) {
+        1, 2 -> { // engranaje de seis lóbulos, tapa de metal torneado
+            val falda = lobulos(6, 45 * u, 0.16f, 2)
+            sombra(falda)
+            rotate(giro) {
+                drawPath(falda, Color(0xFF0A0A0A))
+                drawPath(lobulos(6, 41 * u, 0.15f, 2), Color(0xFF1D1D1D))
+            }
+            brillo(36f)
+            drawCircle(Color(0xFF050505), 30 * u)
+            val (claro, oscuro) = if (estilo == 1) oro else plata
+            torneado(26 * u, claro, oscuro)
+            marca(Hueso, 43f, 29f)
+        }
+        3 -> { // pico de pollo, de amplificador
+            sombraRedonda(31f)
+            drawCircle(Color(0xFF0C0C0C), 31 * u)
+            drawCircle(Color(0xFF2E2E2E), 31 * u, style = Stroke(1.5f * u))
+            val pico = Path().apply {
+                moveTo(center.x - 5 * u, center.y - 46 * u)
+                lineTo(center.x + 5 * u, center.y - 46 * u)
+                lineTo(center.x + 19 * u, center.y + 2 * u)
+                lineTo(center.x - 19 * u, center.y + 2 * u)
+                close()
+            }
+            rotate(giro) {
+                drawPath(pico, Color(0xFF1B1B1B))
+                drawCircle(Color(0xFF1B1B1B), 20 * u, center + Offset(0f, 6 * u))
+                drawLine(Hueso, Offset(center.x, center.y - 43 * u), Offset(center.x, center.y + 20 * u), 3 * u, StrokeCap.Round)
+            }
+            brillo(22f)
+        }
+        4 -> { // metal moleteado
+            sombraRedonda(41f)
+            drawCircle(Color(0xFF6E6E6A), 41 * u)
+            rotate(giro) {
+                for (k in 0 until 60) rotate(k * 6f) {
+                    drawLine(Color(0xFFE9E9E6), Offset(center.x, center.y - 40.5f * u), Offset(center.x, center.y - 34 * u), 1.6f * u)
+                }
+            }
+            drawCircle(Color(0xFF3C3C39), 34 * u)
+            torneado(32 * u, plata.first, plata.second)
+            marca(Color(0xFF151515), 30f, 12f, 4f)
+        }
+        5 -> { // baquelita negra lisa, con falda
+            sombraRedonda(45f)
+            drawCircle(Color(0xFF0B0B0B), 45 * u)
+            drawCircle(Color(0xFF2C2C2C), 45 * u, style = Stroke(1.2f * u))
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-10 * u, -12 * u), 44 * u),
+                33 * u,
+            )
+            drawCircle(Color(0xFF191919), 24 * u)
+            drawCircle(Color.White.copy(alpha = 0.14f), 24 * u, style = Stroke(1.2f * u))
+            marca(Hueso, 43f, 14f, 4f)
+        }
+        else -> { // baquelita crema de ocho lóbulos
+            val falda = lobulos(8, 45 * u, 0.1f, 4)
+            sombra(falda)
+            rotate(giro) {
+                drawPath(falda, Color(0xFFCDBE96))
+                drawPath(lobulos(8, 41 * u, 0.1f, 4), Color(0xFFEFE4C6))
+            }
+            brillo(34f)
+            drawCircle(Color(0xFF8A7A52), 27 * u)
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFF3A2A12), Color(0xFF140D04)), center + Offset(-6 * u, -8 * u), 30 * u),
+                25 * u,
+            )
+            drawCircle(Color(0xFFC9A55A), 25 * u, style = Stroke(1.5f * u))
+            marca(Color(0xFF2A1C08), 43f, 28f, 4f)
+        }
+    }
+}
+
+/** Temporal: muestrario de perillas para elegir (`am start … --ez galeria true`). Se borra al decidir. */
+@Composable
+private fun Galeria() {
+    val nombres = listOf(
+        "1 · Engranaje dorado", "2 · Engranaje plateado", "3 · Pico de pollo",
+        "4 · Metal moleteado", "5 · Baquelita lisa", "6 · Baquelita crema",
+    )
+    Column(
+        Modifier.fillMaxSize().background(Mostaza).safeDrawingPadding().padding(16.dp),
+        verticalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        for (fila in 0..2) Row(Modifier.fillMaxWidth()) {
+            for (columna in 0..1) {
+                val i = fila * 2 + columna
+                Column(
+                    Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Canvas(Modifier.size(160.dp)) { dibujarPerilla(i + 1, -40f, size.width / 116f) }
+                    Text(nombres[i], color = Tinta, fontFamily = Barlow, fontSize = 17.sp)
+                }
+            }
+        }
     }
 }
 

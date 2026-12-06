@@ -302,106 +302,102 @@ private fun FilaDesvio(ui: Ui) {
     }
 }
 
-// ── Pantalla de segmentos ────────────────────────────────────────────────────────────────────────────────────
+// ── Pantalla de matriz de puntos ─────────────────────────────────────────────────────────────────────────────
 
-private val TRAMOS = listOf("a1", "a2", "b", "c", "d1", "d2", "e", "f", "g1", "g2", "h", "i", "j", "k", "l", "m")
+/** Letras de 5 × 7 puntos: legibles a cualquier tamaño, de la nota grande a las ventanitas de las perillas. */
+private val MATRIZ: Map<Char, List<String>> = mapOf(
+    'A' to ".###. #...# #...# ##### #...# #...# #...#", 'B' to "####. #...# #...# ####. #...# #...# ####.",
+    'C' to ".###. #...# #.... #.... #.... #...# .###.", 'D' to "###.. #..#. #...# #...# #...# #..#. ###..",
+    'E' to "##### #.... #.... ####. #.... #.... #####", 'F' to "##### #.... #.... ####. #.... #.... #....",
+    'G' to ".###. #...# #.... #.### #...# #...# .####", 'H' to "#...# #...# #...# ##### #...# #...# #...#",
+    'I' to ".###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.", 'J' to "..### ...#. ...#. ...#. ...#. #..#. .##..",
+    'K' to "#...# #..#. #.#.. ##... #.#.. #..#. #...#", 'L' to "#.... #.... #.... #.... #.... #.... #####",
+    'M' to "#...# ##.## #.#.# #.#.# #...# #...# #...#", 'N' to "#...# #...# ##..# #.#.# #..## #...# #...#",
+    'O' to ".###. #...# #...# #...# #...# #...# .###.", 'P' to "####. #...# #...# ####. #.... #.... #....",
+    'Q' to ".###. #...# #...# #...# #.#.# #..#. .##.#", 'R' to "####. #...# #...# ####. #.#.. #..#. #...#",
+    'S' to ".#### #.... #.... .###. ....# ....# ####.", 'T' to "##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..",
+    'U' to "#...# #...# #...# #...# #...# #...# .###.", 'V' to "#...# #...# #...# #...# #...# .#.#. ..#..",
+    'W' to "#...# #...# #...# #.#.# #.#.# #.#.# .#.#.", 'X' to "#...# #...# .#.#. ..#.. .#.#. #...# #...#",
+    'Y' to "#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..", 'Z' to "##### ....# ...#. ..#.. .#... #.... #####",
+    '0' to ".###. #...# #..## #.#.# ##..# #...# .###.", '1' to "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.",
+    '2' to ".###. #...# ....# ...#. ..#.. .#... #####", '3' to "##### ...#. ..#.. ...#. ....# #...# .###.",
+    '4' to "...#. ..##. .#.#. #..#. ##### ...#. ...#.", '5' to "##### #.... ####. ....# ....# #...# .###.",
+    '6' to "..##. .#... #.... ####. #...# #...# .###.", '7' to "##### ....# ...#. ..#.. .#... .#... .#...",
+    '8' to ".###. #...# #...# .###. #...# #...# .###.", '9' to ".###. #...# #...# .#### ....# ...#. .##..",
+    '-' to "..... ..... ..... ##### ..... ..... .....", '+' to "..... ..#.. ..#.. ##### ..#.. ..#.. .....",
+    '#' to ".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.", '=' to "..... ..... ##### ..... ##### ..... .....",
+    '¢' to "..... ..#.. .#### #.#.. #.#.. .#### ..#..", '/' to "....# ...#. ...#. ..#.. .#... .#... #....",
+    '♭' to "#.... #.... #.... ####. #...# #..#. ###..", '▶' to "#.... ##... ###.. ####. ###.. ##... #....",
+    '◀' to "....# ...## ..### .#### ..### ...## ....#", '●' to "..... .###. ##### ##### ##### .###. .....",
+).mapValues { (_, filas) -> filas.split(' ') }
 
-/** Letras de 16 tramos: a arriba, d abajo, b-c a la derecha, e-f a la izquierda, g en medio, h-m las diagonales y el eje. */
-private val FUENTE: Map<Char, Int> = mapOf(
-    '0' to "a1 a2 b c d1 d2 e f j k", '1' to "b c j", '2' to "a1 a2 b g1 g2 e d1 d2", '3' to "a1 a2 b c d1 d2 g2",
-    '4' to "f g1 g2 b c", '5' to "a1 a2 f g1 g2 c d1 d2", '6' to "a1 a2 f e d1 d2 c g1 g2", '7' to "a1 a2 b c",
-    '8' to "a1 a2 b c d1 d2 e f g1 g2", '9' to "a1 a2 b c d1 d2 f g1 g2",
-    'A' to "a1 a2 b c e f g1 g2", 'B' to "a1 a2 b c d1 d2 g2 i l", 'C' to "a1 a2 f e d1 d2", 'D' to "a1 a2 b c d1 d2 i l",
-    'E' to "a1 a2 f e d1 d2 g1", 'F' to "a1 a2 f e g1", 'G' to "a1 a2 f e d1 d2 c g2", 'H' to "f e b c g1 g2",
-    'I' to "a1 a2 i l d1 d2", 'J' to "b c d1 d2 e", 'K' to "f e g1 j m", 'L' to "f e d1 d2", 'M' to "f e h j b c",
-    'N' to "f e h m c b", 'O' to "a1 a2 b c d1 d2 e f", 'P' to "a1 a2 b f e g1 g2", 'Q' to "a1 a2 b c d1 d2 e f m",
-    'R' to "a1 a2 b f e g1 g2 m", 'S' to "a1 a2 f g1 g2 c d1 d2", 'T' to "a1 a2 i l", 'U' to "f e d1 d2 c b",
-    'V' to "f e k j", 'W' to "f e k m c b", 'X' to "h j k m", 'Y' to "h j l", 'Z' to "a1 a2 j k d1 d2",
-    '-' to "g1 g2", '+' to "g1 g2 i l", '¢' to "g1 g2 e d1 d2", '=' to "g1 g2 d1 d2", '/' to "j k",
-).mapValues { (_, tramos) -> tramos.split(' ').fold(0) { m, t -> m or (1 shl TRAMOS.indexOf(t)) } }
-
-/** Un tramo de segmento: hexágono alargado de [a] a [b], recortado [recorte] en cada punta. */
-private fun Path.tramo(a: Offset, b: Offset, s: Float, recorte: Float) {
-    val d = b - a
-    val largo = d.getDistance()
-    if (largo <= 2 * (recorte + s)) return
-    val u = d / largo
-    val n = Offset(-u.y, u.x)
-    val p0 = a + u * recorte
-    val p1 = b - u * recorte
-    for ((k, p) in listOf(p0, p0 + (u + n) * s, p1 + (n - u) * s, p1, p1 - (u + n) * s, p0 + (u - n) * s).withIndex()) {
-        if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-    }
-    close()
-}
-
-/** Las capas de la pantalla: tramos encendidos (grandes y chicos, por el tamaño del halo) y los apagados. */
+/** Las capas de la pantalla: puntos encendidos grandes y chicos (por el tamaño del halo), verdes y apagados. */
 private class Capas(val umbral: Float) {
     val grande = Path()
     val chica = Path()
+    val verde = Path()
     val apagada = Path()
 }
 
-private const val INCLINACION = 0.09f
-
-/** Una celda de 16 tramos de alto [h] con la esquina en (x, y). */
-private fun Capas.celda(c: Char, x: Float, y: Float, h: Float, encendida: Boolean = true) {
-    val w = h * 0.54f
-    val mascara = if (encendida) FUENTE[c.uppercaseChar()] ?: 0 else 0
-    val t = w * 0.17f
-    val s = t / 2
-    val x0 = x + s; val x1 = x + w - s; val xm = x + w / 2
-    val y0 = y + s; val ym = y + h / 2; val y1 = y + h - s
-    fun p(px: Float, py: Float) = Offset(px + (y + h - py) * INCLINACION, py)
-    val extremos = listOf(
-        x0 to y0 to (xm to y0), xm to y0 to (x1 to y0), x1 to y0 to (x1 to ym), x1 to ym to (x1 to y1),
-        x0 to y1 to (xm to y1), xm to y1 to (x1 to y1), x0 to ym to (x0 to y1), x0 to y0 to (x0 to ym),
-        x0 to ym to (xm to ym), xm to ym to (x1 to ym), x0 to y0 to (xm to ym), xm to y0 to (xm to ym),
-        x1 to y0 to (xm to ym), x0 to y1 to (xm to ym), xm to ym to (xm to y1), x1 to y1 to (xm to ym),
-    )
-    val destino = if (h > umbral) grande else chica
-    extremos.forEachIndexed { k, (a, b) ->
-        val diagonal = k == 10 || k == 12 || k == 13 || k == 15
-        val camino = if (mascara and (1 shl k) != 0) destino else apagada
-        camino.tramo(p(a.first, a.second), p(b.first, b.second), if (diagonal) s * 0.8f else s, if (diagonal) t * 1.15f else t * 0.2f)
+/** Un carácter de 5 × 7 con la esquina en (x, y) y [paso] entre puntos; los puntos apagados se ven tenues. */
+private fun Capas.caracter(c: Char, x: Float, y: Float, paso: Float, encendido: Boolean = true, color: Path? = null) {
+    val filas = MATRIZ[c]
+    val lado = paso * 0.84f
+    val esquina = CornerRadius(lado * 0.32f)
+    val luz = color ?: if (paso > umbral) grande else chica
+    for (f in 0..6) for (k in 0..4) {
+        val prendido = encendido && filas != null && filas[f][k] == '#'
+        val x0 = x + k * paso + (paso - lado) / 2
+        val y0 = y + f * paso + (paso - lado) / 2
+        (if (prendido) luz else apagada).addRoundRect(RoundRect(x0, y0, x0 + lado, y0 + lado, esquina))
     }
 }
 
-private fun pasoDe(h: Float) = h * 0.71f
-
-/** Escribe [texto] desde (x, y); el punto decimal va en el hueco tras la celda anterior. Devuelve el ancho. */
-private fun Capas.texto(texto: String, x: Float, y: Float, h: Float, encendido: Boolean = true): Float {
+/** Escribe [texto] desde (x, y): seis pasos por letra; el punto decimal ocupa solo dos. Devuelve el ancho. */
+private fun Capas.texto(texto: String, x: Float, y: Float, paso: Float, encendido: Boolean = true): Float {
     var cx = x
     for (c in texto) {
         if (c == '.') {
-            val t = h * 0.1f
-            val px = cx - pasoDe(h) * 0.2f
-            (if (encendido) chica else apagada).addRect(Rect(px - t / 2, y + h - t, px + t / 2, y + h))
+            val lado = paso * 0.84f
+            val x0 = cx + (paso - lado) / 2 - paso * 0.5f
+            val y0 = y + 6 * paso + (paso - lado) / 2
+            (if (encendido) (if (paso > umbral) grande else chica) else apagada)
+                .addRoundRect(RoundRect(x0, y0, x0 + lado, y0 + lado, CornerRadius(lado * 0.32f)))
+            cx += paso * 1.5f
             continue
         }
-        celda(c, cx, y, h, encendido)
-        cx += pasoDe(h)
+        caracter(c, cx, y, paso, encendido)
+        cx += paso * 6
     }
-    return cx - x
+    return cx - x - paso
 }
 
-/** Ancho de [n] celdas de alto [h]. */
-private fun anchoDe(n: Int, h: Float) = pasoDe(h) * n - pasoDe(h) * 0.24f
+/** Ancho de [n] letras con [paso] entre puntos. */
+private fun anchoDe(n: Int, paso: Float) = paso * (6 * n - 1)
+
+/** [texto] centrado en un campo fijo de [n] letras (los puntos apagados marcan el campo entero). */
+private fun Capas.campo(texto: String, n: Int, centroX: Float, y: Float, paso: Float) {
+    val t = texto.take(n)
+    val relleno = n - t.length
+    texto(" ".repeat(relleno / 2) + t + " ".repeat(relleno - relleno / 2), centroX - anchoDe(n, paso) / 2, y, paso)
+}
 
 /** Quita lo que la pantalla no sabe dibujar: tildes y el punto medio. */
-private fun paraSegmentos(s: String) = s.uppercase()
+private fun paraMatriz(s: String) = s.uppercase()
     .replace('Á', 'A').replace('É', 'E').replace('Í', 'I').replace('Ó', 'O').replace('Ú', 'U').replace('Ñ', 'N')
     .replace(" · ", " ").replace("·", " ")
 
-/** Pinta las capas: los apagados casi invisibles, el halo de los encendidos y los tramos encendidos encima. */
+/** Pinta las capas: los apagados casi invisibles, el halo de los encendidos y los puntos encendidos encima. */
 private fun DrawScope.pintar(capas: Capas, color: Color = RojoSegmento) {
-    drawPath(capas.apagada, color.copy(alpha = 0.075f))
-    halo(color.copy(alpha = 0.85f), 9.dp.toPx()) { lienzo, p -> lienzo.drawPath(capas.grande.asAndroidPath(), p) }
-    halo(color.copy(alpha = 0.8f), 3.5f.dp.toPx()) { lienzo, p -> lienzo.drawPath(capas.chica.asAndroidPath(), p) }
+    drawPath(capas.apagada, color.copy(alpha = 0.085f))
+    halo(color.copy(alpha = 0.8f), 8.dp.toPx()) { lienzo, p -> lienzo.drawPath(capas.grande.asAndroidPath(), p) }
+    halo(color.copy(alpha = 0.7f), 2.5f.dp.toPx()) { lienzo, p -> lienzo.drawPath(capas.chica.asAndroidPath(), p) }
+    halo(Verde.copy(alpha = 0.85f), 5.dp.toPx()) { lienzo, p -> lienzo.drawPath(capas.verde.asAndroidPath(), p) }
     drawPath(capas.grande, color)
     drawPath(capas.chica, color)
-    // Núcleo más caliente: los segmentos encendidos tiran a naranja claro en el centro.
-    drawPath(capas.grande, Color(0xFFFFB199).copy(alpha = 0.25f))
+    drawPath(capas.verde, Verde)
+    // Núcleo más caliente en los puntos grandes: el LED tira a naranja claro en el centro.
+    drawPath(capas.grande, Color(0xFFFFB199).copy(alpha = 0.22f))
 }
 
 /** El marco de una ventana de pantalla hundida en la chapa, y el cristal negro. Devuelve el rectángulo del cristal. */
@@ -425,7 +421,7 @@ private fun DrawScope.ventana(radio: Float, marco: Float): Rect {
     return cristal
 }
 
-/** Reflejo del cristal y la sombra del marco sobre él: va encima de los segmentos. */
+/** Reflejo del cristal y la sombra del marco sobre él: va encima de los puntos. */
 private fun DrawScope.reflejo(cristal: Rect, radio: Float) {
     val camino = Path().apply {
         moveTo(cristal.left, cristal.top)
@@ -437,7 +433,7 @@ private fun DrawScope.reflejo(cristal: Rect, radio: Float) {
     drawPath(
         camino,
         Brush.linearGradient(
-            listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.015f)),
+            listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.012f)),
             cristal.topLeft, Offset(cristal.left + cristal.width * 0.5f, cristal.bottom),
         ),
     )
@@ -447,7 +443,10 @@ private fun DrawScope.reflejo(cristal: Rect, radio: Float) {
     )
 }
 
-/** La pantalla principal: modo y frecuencia arriba, la nota grande con su sostenido y octava, los cents, y el mensaje. */
+/**
+ * La pantalla principal. Arriba, el modo y la frecuencia; en medio, la nota grande con el sostenido y la octava al lado
+ * y, a la derecha, los cents con su indicador (♭▶ grave · ● afinada · ◀♯ aguda); abajo, qué hacer con la clavija.
+ */
 @Composable
 private fun PantallaSegmentos(modifier: Modifier, ui: Ui) {
     val lectura = ui.lectura
@@ -459,57 +458,59 @@ private fun PantallaSegmentos(modifier: Modifier, ui: Ui) {
         Canvas(Modifier.fillMaxSize()) {
             val radio = 10.dp.toPx()
             val cristal = ventana(radio, 8.dp.toPx())
-            val capas = Capas(40.dp.toPx())
-            val margen = 11.dp.toPx()
+            val capas = Capas(5.dp.toPx())
+            val margen = 12.dp.toPx()
             val izq = cristal.left + margen
             val der = cristal.right - margen
-            val hChica = 12.dp.toPx()
+            // Las filas de texto: 16 letras de ancho como mucho, sin pasar de 2,4 dp entre puntos.
+            val pChico = minOf(2.4f.dp.toPx(), (der - izq) / (6 * 16 - 1))
+            val alto = 7 * pChico
 
-            // Arriba: el modo a la izquierda y la frecuencia a la derecha, en campos fijos de celdas.
+            // Arriba: el modo a la izquierda y la frecuencia a la derecha, en campos fijos.
             val arriba = cristal.top + margen
-            capas.texto(paraSegmentos(ui.modo).padEnd(8), izq, arriba, hChica)
+            capas.texto(paraMatriz(ui.modo).padEnd(7), izq, arriba, pChico)
             val hz = lectura?.let { "%.1fHZ".format(java.util.Locale.ROOT, it.freq) } ?: ""
-            val celdasHz = 7
-            capas.texto(hz.padStart(celdasHz + if (hz.contains('.')) 1 else 0), der - anchoDe(celdasHz, hChica), arriba, hChica)
+            // Siete letras y el punto decimal; sin lectura, las siete celdas apagadas pegadas a la derecha.
+            if (hz.isEmpty()) capas.texto(" ".repeat(7), der - anchoDe(7, pChico), arriba, pChico)
+            else capas.texto(hz.padStart(8), der - (anchoDe(7, pChico) + pChico * 1.5f), arriba, pChico)
 
-            // Abajo: el mensaje, centrado en un campo de 16 celdas.
-            val abajo = cristal.bottom - margen - hChica
-            val mensaje = if (ui.aviso.isNotEmpty()) "" else paraSegmentos(ui.mensaje)
-            val n = 16
-            val relleno = (n - mensaje.length).coerceAtLeast(0)
-            capas.texto(" ".repeat(relleno / 2) + mensaje + " ".repeat(relleno - relleno / 2), (izq + der - anchoDe(n, hChica)) / 2, abajo, hChica)
+            // Abajo: el mensaje, centrado en 16 letras.
+            val abajo = cristal.bottom - margen - alto
+            if (ui.aviso.isEmpty()) capas.campo(paraMatriz(ui.mensaje), 16, (izq + der) / 2, abajo, pChico)
 
-            // En medio: nota, sostenido y octava a la izquierda; los cents y las flechas a la derecha.
-            val hueco = 12.dp.toPx()
-            val zonaArriba = arriba + hChica + hueco
+            // En medio. En pasos de la nota: nota 5, hueco 1,2, columna 2,1, hueco 1,5, cents 8,5 = 18,3 de ancho y 7 de alto.
+            val hueco = 14.dp.toPx()
+            val zonaArriba = arriba + alto + hueco
             val zonaAlto = abajo - hueco - zonaArriba
-            // Ancho que pide todo en unidades de alto de la nota: nota 0,54 + columna 0,3 + cents 3 × 0,46 × 0,71 + huecos.
-            val hNota = minOf(zonaAlto, (der - izq) / (0.54f + 0.3f + 3 * 0.46f * 0.71f + 0.2f))
-            val y = zonaArriba + (zonaAlto - hNota) / 2
+            val p = minOf(zonaAlto / 7, (der - izq) / 18.3f)
+            val y = zonaArriba + (zonaAlto - 7 * p) / 2
+            val x = (izq + der) / 2 - 18.3f * p / 2
             val nota = lectura?.nota
-            capas.celda(nota?.first() ?: '-', izq, y, hNota, encendida = ui.activo)
-            val xCol = izq + hNota * 0.54f + hNota * 0.12f
-            sostenido(capas, xCol, y, hNota * 0.26f, nota?.contains('#') == true)
-            val hOct = hNota * 0.38f
-            capas.texto(nota?.takeLastWhile { it.isDigit() }?.take(1) ?: " ", xCol, y + hNota - hOct, hOct)
+            if (nota != null) capas.caracter(nota.first(), x, y, p) else capas.caracter('-', x, y, p, encendido = ui.activo)
+            // Sostenido arriba y octava abajo, en letra de 0,42 de la nota.
+            val pCol = p * 0.42f
+            val xCol = x + 6.2f * p
+            capas.caracter('#', xCol, y, pCol, encendido = nota?.contains('#') == true)
+            capas.caracter(nota?.lastOrNull()?.takeIf { it.isDigit() } ?: ' ', xCol, y + 7 * p - 7 * pCol, pCol)
 
-            val hCents = hNota * 0.46f
+            // Los cents, con su signo, en letra de media nota; debajo, el indicador.
+            val pCents = p * 0.5f
+            val xCents = x + 9.8f * p
             val cents = lectura?.cents?.roundToInt()?.coerceIn(-99, 99)
             val textoCents = cents?.let { (if (it < 0) "-" else "+") + abs(it) } ?: ""
-            capas.texto(textoCents.padStart(3), der - anchoDe(3, hCents), y, hCents)
-            flechas(capas, der - anchoDe(3, hCents), y + hNota - hNota * 0.22f, anchoDe(3, hCents), hNota * 0.22f, ui)
+            capas.texto(textoCents.padStart(3), xCents, y, pCents)
+            val d = ui.desvio
+            val grave = d != null && d < -CENTS_AFINADA
+            val aguda = d != null && d > CENTS_AFINADA
+            val pFlecha = anchoDe(3, pCents) / 29
+            val yFlecha = y + 7 * p - 7 * pFlecha
+            capas.caracter('♭', xCents, yFlecha, pFlecha, encendido = grave)
+            capas.caracter('▶', xCents + 6 * pFlecha, yFlecha, pFlecha, encendido = grave)
+            capas.caracter('●', xCents + 12 * pFlecha, yFlecha, pFlecha, encendido = ui.afinada, color = capas.verde)
+            capas.caracter('◀', xCents + 18 * pFlecha, yFlecha, pFlecha, encendido = aguda)
+            capas.caracter('#', xCents + 24 * pFlecha, yFlecha, pFlecha, encendido = aguda)
 
             pintar(capas)
-            // El círculo de afinada es el único segmento verde de la pantalla.
-            val circulo = Offset(der - anchoDe(3, hCents) / 2, y + hNota - hNota * 0.11f)
-            val rc = hNota * 0.075f
-            if (ui.afinada) {
-                halo(Verde.copy(alpha = 0.85f), 6.dp.toPx()) { lienzo, p -> lienzo.drawCircle(circulo.x, circulo.y, rc, p) }
-                drawCircle(Verde, rc, circulo)
-                drawCircle(Color.White.copy(alpha = 0.3f), rc * 0.55f, circulo)
-            } else {
-                drawCircle(Verde.copy(alpha = 0.08f), rc, circulo)
-            }
             reflejo(cristal, radio)
         }
         if (ui.aviso.isNotEmpty()) {
@@ -521,33 +522,6 @@ private fun PantallaSegmentos(modifier: Modifier, ui: Ui) {
             )
         }
     }
-}
-
-/** El sostenido como icono de segmentos: dos barras verticales y dos travesaños inclinados. */
-private fun sostenido(capas: Capas, x: Float, y: Float, h: Float, encendido: Boolean) {
-    val camino = if (encendido) capas.grande else capas.apagada
-    val s = h * 0.075f
-    val w = h * 0.85f
-    fun p(px: Float, py: Float) = Offset(px + (y + h - py) * INCLINACION, py)
-    camino.tramo(p(x + w * 0.35f, y), p(x + w * 0.3f, y + h), s, 0f)
-    camino.tramo(p(x + w * 0.72f, y - h * 0.04f), p(x + w * 0.67f, y + h * 0.96f), s, 0f)
-    camino.tramo(p(x, y + h * 0.4f), p(x + w, y + h * 0.28f), s, 0f)
-    camino.tramo(p(x, y + h * 0.76f), p(x + w, y + h * 0.64f), s, 0f)
-}
-
-/** Flechas de dirección: ▶ a la izquierda si está grave (sube), ◀ a la derecha si está aguda (baja). El centro es el círculo verde. */
-private fun flechas(capas: Capas, x: Float, y: Float, ancho: Float, h: Float, ui: Ui) {
-    val d = ui.desvio
-    val grave = d != null && d < -CENTS_AFINADA
-    val aguda = d != null && d > CENTS_AFINADA
-    val w = h * 0.9f
-    fun triangulo(camino: Path, x0: Float, haciaDerecha: Boolean) {
-        val punta = if (haciaDerecha) x0 + w else x0
-        val base = if (haciaDerecha) x0 else x0 + w
-        camino.moveTo(base, y); camino.lineTo(punta, y + h / 2); camino.lineTo(base, y + h); camino.close()
-    }
-    triangulo(if (grave) capas.chica else capas.apagada, x, true)
-    triangulo(if (aguda) capas.chica else capas.apagada, x + ancho - w, false)
 }
 
 // ── Perillas ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -575,15 +549,12 @@ private fun PerillaMetal(modifier: Modifier, selector: Selector, metal: ImageBit
             perilla(giro.grados, u, metal)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(26.dp)) {
-            val texto = paraSegmentos(selector.etiqueta)
+            val texto = paraMatriz(selector.etiqueta)
             Canvas(Modifier.fillMaxSize()) {
                 val cristal = ventana(5.dp.toPx(), 4.dp.toPx())
-                val n = 16
-                val h = minOf(12.dp.toPx(), (cristal.height - 7.dp.toPx()), (cristal.width - 8.dp.toPx()) / (n * 0.71f))
-                val capas = Capas(40.dp.toPx())
-                val relleno = (n - texto.length).coerceAtLeast(0)
-                val linea = " ".repeat(relleno / 2) + texto.take(n) + " ".repeat(relleno - relleno / 2)
-                capas.texto(linea, cristal.center.x - anchoDe(n, h) / 2, cristal.center.y - h / 2, h)
+                val paso = minOf(2.2f.dp.toPx(), (cristal.height - 6.dp.toPx()) / 7, (cristal.width - 8.dp.toPx()) / (6 * 16 - 1))
+                val capas = Capas(5.dp.toPx())
+                capas.campo(texto, 16, cristal.center.x, cristal.center.y - 3.5f * paso, paso)
                 pintar(capas)
                 reflejo(cristal, 5.dp.toPx())
             }

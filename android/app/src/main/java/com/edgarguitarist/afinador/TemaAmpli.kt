@@ -191,13 +191,16 @@ private fun Rejilla(modifier: Modifier, ui: Ui) {
     val tela = ImageBitmap.imageResource(R.drawable.ampli_rejilla)
     val trama = remember(tela) { ShaderBrush(ImageShader(tela, TileMode.Repeated, TileMode.Repeated)) }
     Column(
-        modifier.drawBehind { telaDeRejilla(trama) }.padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(11.dp),
+        modifier.drawBehind { telaDeRejilla(trama) }.padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Placa(ui.alCambiarTema)
-        Medidor(Modifier.fillMaxWidth().aspectRatio(1.95f), ui)
-        Ventanilla(Modifier.weight(1f).fillMaxWidth(), ui)
+        // El medidor manda: se lleva el alto que sobre, con su proporción; si falta alto, se estrecha y se ve tela.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Medidor(Modifier.aspectRatio(1.5f), ui)
+        }
+        Ventanilla(Modifier.fillMaxWidth().height(112.dp), ui)
         if (ui.aviso.isNotEmpty()) {
             Text(
                 ui.aviso,
@@ -300,15 +303,16 @@ private fun Medidor(modifier: Modifier, ui: Ui) {
     val objetivo = ui.lectura?.aguja?.toFloat()?.coerceIn(-50f, 50f) ?: REPOSO
     val aguja by animateFloatAsState(objetivo, spring(dampingRatio = 0.62f, stiffness = 220f), label = "aguja")
     val lampara by animateFloatAsState(if (ui.activo) 1f else 0f, tween(700), label = "lampara")
+    val verde by animateFloatAsState(if (ui.afinada) 1f else 0f, tween(250), label = "verde")
     val letras = rememberTextMeasurer()
     Canvas(
         modifier.semantics {
             contentDescription = ui.desvio?.let { "Medidor: desvío de ${it.roundToInt()} cents" } ?: "Medidor sin señal"
         },
-    ) { dibujarMedidor(aguja, lampara, letras) }
+    ) { dibujarMedidor(aguja, lampara, verde, letras) }
 }
 
-private fun DrawScope.dibujarMedidor(aguja: Float, lampara: Float, letras: TextMeasurer) {
+private fun DrawScope.dibujarMedidor(aguja: Float, lampara: Float, verde: Float, letras: TextMeasurer) {
     val r = CornerRadius(12.dp.toPx())
     drawRoundRect(Color.Black.copy(alpha = 0.35f), topLeft = Offset(4.dp.toPx(), 7.dp.toPx()), cornerRadius = r)
     drawRoundRect(Color.Black.copy(alpha = 0.45f), topLeft = Offset(2.dp.toPx(), 3.5f.dp.toPx()), cornerRadius = r)
@@ -325,7 +329,12 @@ private fun DrawScope.dibujarMedidor(aguja: Float, lampara: Float, letras: TextM
     val recorte = Path().apply { addRoundRect(RoundRect(cara, CornerRadius(5.dp.toPx()))) }
     clipPath(recorte) {
         // Cara crema con la lámpara detrás, abajo al centro; sin escucha, la lámpara se apaga
-        val pivote = Offset(cara.center.x, cara.bottom + cara.height * 0.42f)
+        // Todo se mide en k (1 = una cara de 320 dp de ancho): un medidor más grande trae números más grandes.
+        val k = cara.width / 320.dp.toPx()
+        val seno = sin(Math.toRadians(ARCO.toDouble())).toFloat()
+        val radio = minOf((cara.width / 2 - 22 * k.dp.toPx()) / seno - 14 * k.dp.toPx(), (cara.height - 32 * k.dp.toPx()) / 0.86f)
+        val pivote = Offset(cara.center.x, cara.top + 32 * k.dp.toPx() + radio)
+        fun d(v: Float) = v * k.dp.toPx()
         drawRect(
             Brush.radialGradient(
                 listOf(
@@ -333,11 +342,10 @@ private fun DrawScope.dibujarMedidor(aguja: Float, lampara: Float, letras: TextM
                     lerp(Color(0xFF999079), Color(0xFFF3E2B8), lampara),
                     lerp(Color(0xFF7B735F), Color(0xFFD2B57A), lampara),
                 ),
-                Offset(cara.center.x, cara.bottom - cara.height * 0.15f), cara.width * 0.72f,
+                Offset(cara.center.x, cara.bottom - cara.height * 0.2f), cara.width * 0.72f,
             ),
             cara.topLeft, cara.size,
         )
-        val radio = cara.height * 1.17f
         fun punto(cents: Float, rr: Float): Offset {
             val a = Math.toRadians((cents / 50f * ARCO).toDouble())
             return Offset(pivote.x + rr * sin(a).toFloat(), pivote.y - rr * cos(a).toFloat())
@@ -346,40 +354,46 @@ private fun DrawScope.dibujarMedidor(aguja: Float, lampara: Float, letras: TextM
             color, -90f + desde / 50f * ARCO, (hasta - desde) / 50f * ARCO, false,
             pivote - Offset(rr, rr), Size(rr * 2, rr * 2), style = Stroke(grosor),
         )
+        // Afinada: la zona verde se enciende por detrás de la cara
+        if (verde > 0.01f) {
+            val c = punto(0f, radio - d(5f))
+            drawCircle(Brush.radialGradient(listOf(Verde.copy(alpha = 0.55f * verde), Color.Transparent), c, d(46f)), d(46f), c)
+        }
         // Zonas impresas: verde de afinada en el centro, rojo en los extremos
-        arco(-CENTS_AFINADA.toFloat(), CENTS_AFINADA.toFloat(), radio - 4.dp.toPx(), Color(0xFF1F8F45), 8.dp.toPx())
-        arco(-50f, -25f, radio + 3.5f.dp.toPx(), TintaRoja, 3.dp.toPx())
-        arco(25f, 50f, radio + 3.5f.dp.toPx(), TintaRoja, 3.dp.toPx())
-        arco(-50f, 50f, radio, Tinta, 1.2f.dp.toPx())
+        arco(-CENTS_AFINADA.toFloat(), CENTS_AFINADA.toFloat(), radio - d(5f), lerp(Color(0xFF1F8F45), Color(0xFF3BEA6E), verde), d(10f))
+        arco(-50f, -25f, radio + d(4f), TintaRoja, d(3.5f))
+        arco(25f, 50f, radio + d(4f), TintaRoja, d(3.5f))
+        arco(-50f, 50f, radio, Tinta, d(1.3f))
         for (c in -50..50 step 2) {
             val mayor = c % 10 == 0
-            val largo = if (c == 0) 15.dp.toPx() else if (mayor) 11.dp.toPx() else 6.dp.toPx()
-            drawLine(Tinta, punto(c.toFloat(), radio - largo), punto(c.toFloat(), radio), (if (mayor) 1.6f else 1f).dp.toPx())
+            val largo = d(if (c == 0) 18f else if (mayor) 13f else 7f)
+            drawLine(if (abs(c) > 25) TintaRoja else Tinta, punto(c.toFloat(), radio - largo), punto(c.toFloat(), radio), d(if (mayor) 1.8f else 1.1f))
         }
-        val estilo = TextStyle(color = Tinta, fontFamily = Barlow, fontSize = 12.dp.toSp())
+        val estilo = TextStyle(color = Tinta, fontFamily = Barlow, fontSize = (14 * k).dp.toSp())
         for (c in -50..50 step 10) {
             val t = letras.measure(abs(c).toString(), if (abs(c) >= 30) estilo.copy(color = TintaRoja) else estilo)
-            drawText(t, topLeft = punto(c.toFloat(), radio + 12.dp.toPx()) - Offset(t.size.width / 2f, t.size.height / 2f))
+            drawText(t, topLeft = punto(c.toFloat(), radio + d(14f)) - Offset(t.size.width / 2f, t.size.height / 2f))
         }
-        val signos = TextStyle(color = Tinta, fontSize = 22.dp.toSp())
-        letras.measure("♭", signos).let { drawText(it, topLeft = Offset(cara.left + 12.dp.toPx(), cara.top + 6.dp.toPx())) }
-        letras.measure("♯", signos).let { drawText(it, topLeft = Offset(cara.right - 12.dp.toPx() - it.size.width, cara.top + 6.dp.toPx())) }
-        letras.measure("CENTS", estilo.copy(fontSize = 11.dp.toSp(), letterSpacing = 3.dp.toSp())).let {
-            drawText(it, topLeft = Offset(cara.center.x - it.size.width / 2f, punto(0f, radio * 0.66f).y))
+        // Bemol y sostenido en las esquinas de abajo, como el − y el + de un vúmetro
+        val signos = TextStyle(color = Tinta, fontSize = (30 * k).dp.toSp())
+        letras.measure("♭", signos).let { drawText(it, topLeft = Offset(cara.left + d(18f), cara.bottom - d(12f) - it.size.height)) }
+        letras.measure("♯", signos.copy(color = TintaRoja)).let { drawText(it, topLeft = Offset(cara.right - d(18f) - it.size.width, cara.bottom - d(12f) - it.size.height)) }
+        letras.measure("CENTS", estilo.copy(fontSize = (12 * k).dp.toSp(), letterSpacing = (4 * k).dp.toSp())).let {
+            drawText(it, topLeft = Offset(cara.center.x - it.size.width / 2f, punto(0f, radio * 0.62f).y))
         }
         // Tope de la aguja
-        drawCircle(Color(0xFF3A3530), 2.dp.toPx(), punto(-56f, radio - 8.dp.toPx()))
+        drawCircle(Color(0xFF3A3530), d(2.4f), punto(-56f, radio - d(9f)))
 
         // Aguja: sombra sobre la cara (abajo a la derecha) y la aguja fina con su punta roja
-        val punta = punto(aguja, radio + 5.dp.toPx())
-        val sombra = Offset(2.5f.dp.toPx(), 4.dp.toPx())
-        drawLine(Color.Black.copy(alpha = 0.18f), pivote + sombra, punta + sombra, 3.dp.toPx(), StrokeCap.Round)
-        drawLine(Color(0xFF15110D), pivote, punta, 1.7f.dp.toPx(), StrokeCap.Round)
-        drawLine(Color(0xFFD02A1E), punto(aguja, radio - 16.dp.toPx()), punta, 1.9f.dp.toPx(), StrokeCap.Round)
+        val punta = punto(aguja, radio + d(6f))
+        val sombra = Offset(d(3f), d(5f))
+        drawLine(Color.Black.copy(alpha = 0.18f), pivote + sombra, punta + sombra, d(3.2f), StrokeCap.Round)
+        drawLine(Color(0xFF15110D), pivote, punta, d(1.9f), StrokeCap.Round)
+        drawLine(Color(0xFFD02A1E), punto(aguja, radio - d(20f)), punta, d(2.1f), StrokeCap.Round)
 
         // Tapa de baquelita que oculta el eje
-        val tapa = cara.height * 0.62f
-        drawCircle(Color.Black.copy(alpha = 0.35f), tapa + 3.dp.toPx(), pivote + Offset(0f, -1.dp.toPx()))
+        val tapa = radio * 0.3f
+        drawCircle(Color.Black.copy(alpha = 0.35f), tapa + d(3f), pivote + Offset(0f, -d(1f)))
         drawCircle(
             Brush.radialGradient(listOf(Color(0xFF4A4440), Color(0xFF1A1715), Color(0xFF0A0908)), pivote - Offset(tapa * 0.3f, tapa * 0.8f), tapa * 1.3f),
             tapa, pivote,
@@ -406,7 +420,7 @@ private fun Ventanilla(modifier: Modifier, ui: Ui) {
     val luz = if (ui.afinada) Verde else Ambar
     val apagada = AmbarApagado.copy(alpha = 0.9f)
     val brillo = with(LocalDensity.current) { 16.dp.toPx() }
-    BoxWithConstraints(
+    Box(
         modifier
             .drawBehind {
                 val r = CornerRadius(10.dp.toPx())
@@ -438,33 +452,37 @@ private fun Ventanilla(modifier: Modifier, ui: Ui) {
             }
             .padding(6.dp),
     ) {
-        // Lo fijo: dos renglones de 14 sp (con la letra del sistema al 110 %) y los márgenes; el resto es la nota.
-        val densidad = LocalDensity.current
-        val notaDp = minOf((maxHeight.value - 66) / 1.32f, (maxWidth.value - 30) / 1.9f).coerceIn(30f, 118f)
-        val notaSp = with(densidad) { notaDp.dp.toSp() }
         val texto = if (ui.activo) Ambar else apagada
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text(ui.modo, color = texto, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 1.sp)
-                Text(lectura?.let { "%.1f Hz".format(it.freq) } ?: "", color = texto, fontFamily = Mono, fontSize = 14.sp)
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // La nota, tan grande como deje el alto (renglón ≈ 1,32 × la letra) o el ancho (≈ 1,7 em con la octava).
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                val notaDp = minOf(maxHeight.value / 1.34f, maxWidth.value / 1.75f).coerceIn(24f, 110f)
+                val notaSp = with(LocalDensity.current) { notaDp.dp.toSp() }
+                Text(
+                    buildAnnotatedString {
+                        val nota = lectura?.nota ?: "–"
+                        append(nota.trimEnd { it.isDigit() })
+                        withStyle(SpanStyle(fontSize = notaSp * 0.4f)) { append(nota.takeLastWhile { it.isDigit() }) }
+                    },
+                    color = if (lectura == null) apagada else luz,
+                    fontFamily = Bungee, fontSize = notaSp, lineHeight = notaSp, maxLines = 1, softWrap = false,
+                    style = if (lectura == null) TextStyle.Default else TextStyle(shadow = Shadow(luz, Offset.Zero, brillo)),
+                )
             }
-            Text(
-                buildAnnotatedString {
-                    val nota = lectura?.nota ?: "--"
-                    append(nota.trimEnd { it.isDigit() })
-                    withStyle(SpanStyle(fontSize = notaSp * 0.4f)) { append(nota.takeLastWhile { it.isDigit() }) }
-                },
-                Modifier.fillMaxWidth(),
-                color = if (lectura == null) apagada else luz,
-                fontFamily = Bungee, fontSize = notaSp, lineHeight = notaSp, textAlign = TextAlign.Center, maxLines = 1,
-                style = if (lectura == null) TextStyle.Default else TextStyle(shadow = Shadow(luz, Offset.Zero, brillo)),
-            )
-            Text(
-                ui.mensaje, Modifier.fillMaxWidth(),
-                color = if (!ui.activo) Ambar.copy(alpha = 0.55f) else if (ui.afinada) Verde else Ambar,
-                fontFamily = Mono, fontSize = 14.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center,
-                style = TextStyle(shadow = Shadow((if (ui.afinada) Verde else Ambar).copy(alpha = if (ui.activo) 0.8f else 0f), Offset.Zero, brillo * 0.5f)),
-            )
+            Box(Modifier.padding(vertical = 8.dp).width(1.dp).fillMaxHeight().background(Ambar.copy(alpha = 0.18f)))
+            Column(
+                Modifier.width(140.dp).fillMaxHeight().padding(start = 10.dp, top = 2.dp, bottom = 2.dp),
+                verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End,
+            ) {
+                Text(ui.modo, color = texto, fontFamily = Mono, fontSize = 13.sp, maxLines = 1, softWrap = false)
+                Text(lectura?.let { "%.1f Hz".format(it.freq) } ?: "--- Hz", color = if (lectura == null) apagada else texto, fontFamily = Mono, fontSize = 13.sp)
+                Text(
+                    ui.mensaje,
+                    color = if (!ui.activo) Ambar.copy(alpha = 0.6f) else if (ui.afinada) Verde else Ambar,
+                    fontFamily = Mono, fontSize = 13.sp, maxLines = 1, softWrap = false,
+                    style = TextStyle(shadow = Shadow((if (ui.afinada) Verde else Ambar).copy(alpha = if (ui.activo) 0.8f else 0f), Offset.Zero, brillo * 0.5f)),
+                )
+            }
         }
     }
 }
@@ -554,18 +572,18 @@ private fun PerillaAmpli(modifier: Modifier, selector: Selector) {
     val letras = rememberTextMeasurer()
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(selector.titulo, color = Tinta, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 2.sp)
-        Canvas(Modifier.size(106.dp).then(giro.gestos)) {
-            val u = size.width / 106f
-            val estilo = TextStyle(color = Tinta, fontFamily = Barlow, fontSize = (11 * u).toSp())
+        Canvas(Modifier.size(118.dp).then(giro.gestos)) {
+            val u = size.width / 118f
+            val estilo = TextStyle(color = Tinta, fontFamily = Barlow, fontSize = (11.5f * u).toSp())
             for (i in 0 until giro.posiciones) {
                 val a = Math.toRadians(giro.anguloDe(i).toDouble())
                 val s = sin(a).toFloat()
                 val c = cos(a).toFloat()
                 val elegida = i == selector.elegida
                 val tinta = if (elegida) TintaRoja else Tinta
-                drawLine(tinta, center + Offset(37 * u * s, -37 * u * c), center + Offset(41.5f * u * s, -41.5f * u * c), (if (elegida) 2.2f else 1.4f) * u)
+                drawLine(tinta, center + Offset(43 * u * s, -43 * u * c), center + Offset(48 * u * s, -48 * u * c), (if (elegida) 2.4f else 1.5f) * u)
                 val t = letras.measure("${i + 1}", estilo.copy(color = tinta))
-                drawText(t, topLeft = center + Offset(47.5f * u * s, -47.5f * u * c) - Offset(t.size.width / 2f, t.size.height / 2f))
+                drawText(t, topLeft = center + Offset(53.5f * u * s, -53.5f * u * c) - Offset(t.size.width / 2f, t.size.height / 2f))
             }
             picoDePollo(giro.grados, u)
         }
@@ -580,51 +598,52 @@ private fun PerillaAmpli(modifier: Modifier, selector: Selector) {
 }
 
 /**
- * La perilla: una falda redonda de baquelita y encima el pico, que es lo que gira, con su filete blanco. El contorno
- * se calcula ya girado (en vez de girar el lienzo) para que brillos y sombras sigan viniendo de arriba a la izquierda.
+ * La perilla de pico de pollo: un cuerpo de baquelita con cabeza redonda y pico largo, con su lomo y el filete blanco
+ * que marca la posición. El contorno se calcula ya girado (en vez de girar el lienzo) para que brillos y sombras sigan
+ * viniendo de arriba a la izquierda. [u]: el lienzo mide 118 u de lado.
  */
 private fun DrawScope.picoDePollo(grados: Float, u: Float) {
     val a = Math.toRadians(grados.toDouble())
     val ca = cos(a).toFloat()
     val sa = sin(a).toFloat()
     fun q(x: Float, y: Float) = Offset(center.x + (x * ca - y * sa) * u, center.y + (x * sa + y * ca) * u)
-    fun pico(escala: Float) = Path().apply {
-        fun m(x: Float, y: Float) = q(x * escala, y * escala)
-        m(0f, -36f).let { moveTo(it.x, it.y) }
+    fun pico(ancho: Float, largo: Float) = Path().apply {
+        fun m(x: Float, y: Float) = q(x * ancho, y * largo)
+        m(0f, -40f).let { moveTo(it.x, it.y) }
         listOf(
-            listOf(5f, -30f, 13f, -8f, 13f, 5f), listOf(13f, 19f, 7f, 25f, 0f, 25f),
-            listOf(-7f, 25f, -13f, 19f, -13f, 5f), listOf(-13f, -8f, -5f, -30f, 0f, -36f),
+            listOf(4f, -35f, 17f, -14f, 17f, 3f), listOf(17f, 19f, 9f, 26f, 0f, 26f),
+            listOf(-9f, 26f, -17f, 19f, -17f, 3f), listOf(-17f, -14f, -4f, -35f, 0f, -40f),
         ).forEach { k ->
             val p1 = m(k[0], k[1]); val p2 = m(k[2], k[3]); val p3 = m(k[4], k[5])
             cubicTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y)
         }
         close()
     }
-    val luz = center + Offset(-10 * u, -14 * u)
-    // Falda
-    drawCircle(Color.Black.copy(alpha = 0.4f), 24 * u, center + Offset(2.5f * u, 4 * u))
-    drawCircle(Brush.radialGradient(listOf(Color(0xFF3C3835), Color(0xFF121110), Color(0xFF050505)), luz, 34 * u), 23 * u)
-    drawCircle(
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent, Color.Black.copy(alpha = 0.6f)), center - Offset(23 * u, 23 * u), center + Offset(23 * u, 23 * u)),
-        22.5f * u, style = Stroke(1.2f * u),
-    )
-    // Pico: sombra suave en dos pasadas, cuerpo, lomo y canto iluminado
-    val cuerpo = pico(1f)
-    translate(3.5f * u, 5 * u) { drawPath(cuerpo, Color.Black.copy(alpha = 0.22f)) }
-    translate(1.8f * u, 2.8f * u) { drawPath(cuerpo, Color.Black.copy(alpha = 0.4f)) }
-    drawPath(cuerpo, Brush.radialGradient(listOf(Color(0xFF5A5450), Color(0xFF1C1A18), Color(0xFF070707)), luz, 40 * u))
-    drawPath(pico(0.62f), Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), luz, 22 * u))
+    val luz = center + Offset(-12 * u, -16 * u)
+    val cuerpo = pico(1f, 1f)
+    // Sombra arrojada sobre el aluminio, abajo a la derecha, difusa en tres pasadas
+    translate(5f * u, 7f * u) { drawPath(cuerpo, Color.Black.copy(alpha = 0.12f)) }
+    translate(3.2f * u, 4.6f * u) { drawPath(cuerpo, Color.Black.copy(alpha = 0.22f)) }
+    translate(1.6f * u, 2.4f * u) { drawPath(cuerpo, Color.Black.copy(alpha = 0.4f)) }
+    // Cuerpo de baquelita: el canto de abajo, la cara y el lomo iluminado
+    drawPath(cuerpo, Color(0xFF050505))
+    drawPath(pico(0.9f, 0.95f), Brush.radialGradient(listOf(Color(0xFF4C4743), Color(0xFF1F1D1B), Color(0xFF0A0A0A)), luz, 44 * u))
+    drawPath(pico(0.34f, 0.92f), Brush.radialGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f)), luz, 30 * u))
     drawPath(
         cuerpo,
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.7f)), center - Offset(30 * u, 30 * u), center + Offset(30 * u, 30 * u)),
-        style = Stroke(1.1f * u),
+        Brush.linearGradient(
+            listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.8f)),
+            center - Offset(28 * u, 28 * u), center + Offset(28 * u, 28 * u),
+        ),
+        style = Stroke(1.3f * u),
     )
     // Filete blanco incrustado
-    drawLine(Color.Black.copy(alpha = 0.5f), q(0f, -8f) + Offset(0.5f * u, 0.8f * u), q(0f, -32f) + Offset(0.5f * u, 0.8f * u), 2.6f * u, StrokeCap.Round)
-    drawLine(Hueso, q(0f, -8f), q(0f, -32f), 2.2f * u, StrokeCap.Round)
+    drawLine(Color.Black.copy(alpha = 0.6f), q(0f, -10f) + Offset(0.5f * u, 0.9f * u), q(0f, -36f) + Offset(0.5f * u, 0.9f * u), 3f * u, StrokeCap.Round)
+    drawLine(Hueso, q(0f, -10f), q(0f, -36f), 2.4f * u, StrokeCap.Round)
     // Cubo central abombado con su brillo fijo
-    drawCircle(Brush.radialGradient(listOf(Color(0xFF4E4844), Color(0xFF0E0D0C)), center + Offset(-3 * u, -4 * u), 11 * u), 8.5f * u)
-    drawCircle(Color.White.copy(alpha = 0.6f), 1.8f * u, center + Offset(-3 * u, -3.5f * u))
+    drawCircle(Color.Black.copy(alpha = 0.5f), 9.5f * u, center + Offset(0.6f * u, 1f * u))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFF5A5450), Color(0xFF121110)), center + Offset(-3 * u, -4 * u), 12 * u), 9f * u)
+    drawCircle(Color.White.copy(alpha = 0.7f), 2f * u, center + Offset(-3.2f * u, -3.8f * u))
 }
 
 /** Piloto de joya roja tallada en su aro cromado; luce y late mientras escucha. */
@@ -691,16 +710,16 @@ private fun Palanca(activo: Boolean, alPulsar: () -> Unit) {
     val metal = metalTorneado()
     val dir by animateFloatAsState(if (activo) -1f else 1f, tween(160), label = "palanca")
     Column(
-        Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp))
+        Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp))
             .clickable(role = Role.Button, onClick = alPulsar)
             .semantics { contentDescription = if (activo) "Escucha encendida. Pausar" else "En pausa. Reanudar la escucha" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("ESCUCHA", color = Tinta, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
-        Canvas(Modifier.size(58.dp, 64.dp)) {
+        Text("ESCUCHA", color = if (activo) Tinta else Tinta.copy(alpha = 0.4f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
+        Canvas(Modifier.size(64.dp, 76.dp)) {
             val c = center
             // Tuerca hexagonal
-            val hx = 15.dp.toPx()
+            val hx = 17.dp.toPx()
             val tuerca = Path().apply {
                 for (k in 0 until 6) {
                     val a = Math.toRadians(k * 60.0 + 30)
@@ -712,30 +731,30 @@ private fun Palanca(activo: Boolean, alPulsar: () -> Unit) {
             translate(1.5f.dp.toPx(), 2.5f.dp.toPx()) { drawPath(tuerca, Color.Black.copy(alpha = 0.45f)) }
             drawPath(tuerca, Brush.linearGradient(CROMO, c - Offset(hx, hx), c + Offset(hx, hx)))
             drawPath(tuerca, Color.Black.copy(alpha = 0.5f), style = Stroke(0.8f.dp.toPx()))
-            disco(metal, 9.dp.toPx(), c)
-            drawCircle(Color(0xFF151515), 4.5f.dp.toPx(), c)
+            disco(metal, 10.5f.dp.toPx(), c)
+            drawCircle(Color(0xFF151515), 5.2f.dp.toPx(), c)
             // Palanca: cilindro cónico que sale hacia el que mira, con bola en la punta
-            val largo = 24.dp.toPx() * dir
+            val largo = 29.dp.toPx() * dir
             val punta = c + Offset(0f, largo)
-            val ancho0 = 4.2f.dp.toPx()
-            val ancho1 = 2.6f.dp.toPx()
+            val ancho0 = 5f.dp.toPx()
+            val ancho1 = 3f.dp.toPx()
             fun cuerpo(o: Offset) = Path().apply {
                 moveTo(c.x - ancho0 + o.x, c.y + o.y); lineTo(punta.x - ancho1 + o.x, punta.y + o.y)
                 lineTo(punta.x + ancho1 + o.x, punta.y + o.y); lineTo(c.x + ancho0 + o.x, c.y + o.y); close()
             }
             val sombra = Offset(4.dp.toPx(), 6.dp.toPx())
             drawPath(cuerpo(sombra), Color.Black.copy(alpha = 0.3f))
-            drawCircle(Color.Black.copy(alpha = 0.3f), 5.5f.dp.toPx(), punta + sombra)
+            drawCircle(Color.Black.copy(alpha = 0.3f), 6.8f.dp.toPx(), punta + sombra)
             drawPath(
                 cuerpo(Offset.Zero),
                 Brush.horizontalGradient(
                     listOf(Color(0xFF55595D), Color.White, Color(0xFFB5B9BD), Color(0xFF3A3D40)), c.x - ancho0, c.x + ancho0,
                 ),
             )
-            val bola = 5.5f.dp.toPx()
+            val bola = 6.8f.dp.toPx()
             drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFB0B4B8), Color(0xFF2E3134)), punta + Offset(-bola * 0.35f, -bola * 0.4f), bola * 1.5f), bola, punta)
         }
-        Text("PAUSA", color = Tinta, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
+        Text("PAUSA", color = if (activo) Tinta.copy(alpha = 0.4f) else TintaRoja, fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 1.5.sp)
     }
 }
 

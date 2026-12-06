@@ -129,10 +129,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(darkColorScheme(primary = Ambar, background = Mesa, surface = Panel, onSurface = Hueso)) {
-                if (intent.getBooleanExtra("galeria", false)) Galeria() else {
-                    Pantalla()
-                    AvisoActualizacion()
-                }
+                Pantalla()
+                AvisoActualizacion()
             }
         }
     }
@@ -150,8 +148,8 @@ private fun Pantalla() {
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
     var calibrando by remember { mutableStateOf(false) }
-    // Temporal: mientras se elige perilla, tocar el título pasa a la siguiente de las seis candidatas.
-    var perilla by remember { mutableIntStateOf(prefs.getInt("perilla", 2)) }
+    // Temporal: mientras se elige perilla, tocar el título pasa a la siguiente de las ocho candidatas.
+    var perilla by remember { mutableIntStateOf(prefs.getInt("perilla2", 1)) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -242,13 +240,13 @@ private fun Pantalla() {
 
         Column(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Probar la siguiente perilla") {
-                perilla = perilla % 6 + 1
-                prefs.edit().putInt("perilla", perilla).apply()
+                perilla = perilla % 8 + 1
+                prefs.edit().putInt("perilla2", perilla).apply()
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
-            Text("PERILLA $perilla DE 6 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
+            Text("PERILLA $perilla DE 8 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
         }
 
         Row(Modifier.fillMaxWidth()) {
@@ -573,7 +571,7 @@ private fun DrawScope.torneado(radio: Float, claro: Color, oscuro: Color) {
     drawCircle(Color.White.copy(alpha = 0.5f), radio * 0.93f, style = Stroke(radio * 0.03f))
 }
 
-/** Las perillas candidatas. [u] es la unidad de dibujo: el lienzo mide 116 u de lado. */
+/** Las ocho perillas candidatas. [u] es la unidad de dibujo: el lienzo mide 116 u de lado. */
 private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
     fun marca(color: Color, desde: Float, hasta: Float, ancho: Float = 3.5f) = rotate(giro) {
         drawLine(color, Offset(center.x, center.y - desde * u), Offset(center.x, center.y - hasta * u), ancho * u, StrokeCap.Round)
@@ -585,98 +583,33 @@ private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
         Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u),
         radio * u,
     )
-    val oro = Color(0xFFF7E6B4) to Color(0xFFB08A42)
-    val plata = Color(0xFFF4F4F2) to Color(0xFF8B8B87)
-    // Falda negra de ocho lóbulos; devuelve tras pintarla para que cada variante ponga su centro.
-    fun faldaDeOcho(hondo: Float, filo: Int) {
-        val falda = lobulos(8, 45 * u, hondo, filo)
+    // Candidatas: 10, 12 o 16 muescas, o redonda (0); cada forma con tapa plateada (impares) o toda negra (pares).
+    val muescas = intArrayOf(10, 10, 12, 12, 16, 16, 0, 0)[(estilo - 1).coerceIn(0, 7)]
+    if (muescas == 0) {
+        sombraRedonda(45f)
+        drawCircle(Color(0xFF0A0A0A), 45 * u)
+        drawCircle(Color(0xFF1D1D1D), 41 * u)
+    } else {
+        val hondo = if (muescas == 16) 0.06f else 0.085f
+        val falda = lobulos(muescas, 45 * u, hondo, 4)
         sombra(falda)
         rotate(giro) {
             drawPath(falda, Color(0xFF0A0A0A))
-            drawPath(lobulos(8, 41 * u, hondo, filo), Color(0xFF1D1D1D))
-        }
-        brillo(36f)
-    }
-    fun domo(radio: Float) = drawCircle(
-        Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-10 * u, -12 * u), 44 * u),
-        radio * u,
-    )
-    when (estilo) {
-        0 -> { // la que lleva hoy la app: engranaje de seis lóbulos con tapa dorada
-            val falda = lobulos(6, 45 * u, 0.16f, 2)
-            sombra(falda)
-            rotate(giro) {
-                drawPath(falda, Color(0xFF0A0A0A))
-                drawPath(lobulos(6, 41 * u, 0.15f, 2), Color(0xFF1D1D1D))
-            }
-            brillo(36f)
-            drawCircle(Color(0xFF050505), 30 * u)
-            torneado(26 * u, oro.first, oro.second)
-            marca(Hueso, 43f, 29f)
-        }
-        1, 2 -> { // ocho muescas con tapa de metal torneado
-            faldaDeOcho(0.1f, 4)
-            drawCircle(Color(0xFF050505), 29 * u)
-            val (claro, oscuro) = if (estilo == 1) oro else plata
-            torneado(25 * u, claro, oscuro)
-            marca(Hueso, 43f, 28f, 4f)
-        }
-        3 -> { // ocho muescas, centro negro con aro dorado
-            faldaDeOcho(0.1f, 4)
-            drawCircle(Color(0xFF050505), 28 * u)
-            drawCircle(
-                Brush.radialGradient(listOf(Color(0xFF3C3C3C), Color(0xFF0B0B0B)), center + Offset(-6 * u, -8 * u), 30 * u),
-                25 * u,
-            )
-            drawCircle(Color(0xFFC9A55A), 25 * u, style = Stroke(1.6f * u))
-            marca(Hueso, 43f, 28f, 4f)
-        }
-        4 -> { // ocho muescas, toda negra
-            faldaDeOcho(0.1f, 4)
-            domo(30f)
-            drawCircle(Color.White.copy(alpha = 0.12f), 30 * u, style = Stroke(1.2f * u))
-            marca(Hueso, 43f, 10f, 4f)
-        }
-        5 -> { // lisa con ocho muescas finas en la falda
-            faldaDeOcho(0.07f, 10)
-            domo(33f)
-            drawCircle(Color(0xFF191919), 24 * u)
-            drawCircle(Color.White.copy(alpha = 0.14f), 24 * u, style = Stroke(1.2f * u))
-            marca(Hueso, 43f, 14f, 4f)
-        }
-        else -> { // lisa con ocho muescas finas y tapa dorada
-            faldaDeOcho(0.07f, 10)
-            domo(33f)
-            drawCircle(Color(0xFF050505), 25 * u)
-            torneado(22 * u, oro.first, oro.second)
-            marca(Hueso, 43f, 25f, 4f)
+            drawPath(lobulos(muescas, 41 * u, hondo, 4), Color(0xFF1D1D1D))
         }
     }
-}
-
-/** Temporal: muestrario de perillas para elegir (`am start … --ez galeria true`). Se borra al decidir. */
-@Composable
-private fun Galeria() {
-    val nombres = listOf(
-        "1 · Tapa dorada", "2 · Tapa plateada", "3 · Centro negro, aro dorado",
-        "4 · Toda negra", "5 · Lisa, muescas finas", "6 · Lisa, tapa dorada",
-    )
-    Column(
-        Modifier.fillMaxSize().background(Mostaza).safeDrawingPadding().padding(16.dp),
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        for (fila in 0..2) Row(Modifier.fillMaxWidth()) {
-            for (columna in 0..1) {
-                val i = fila * 2 + columna
-                Column(
-                    Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Canvas(Modifier.size(160.dp)) { dibujarPerilla(i + 1, -40f, size.width / 116f) }
-                    Text(nombres[i], color = Tinta, fontFamily = Barlow, fontSize = 17.sp)
-                }
-            }
-        }
+    brillo(36f)
+    if (estilo % 2 == 1) {
+        drawCircle(Color(0xFF050505), 29 * u)
+        torneado(25 * u, Color(0xFFF4F4F2), Color(0xFF8B8B87))
+        marca(Hueso, 43f, 28f, 4f)
+    } else {
+        drawCircle(
+            Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-10 * u, -12 * u), 44 * u),
+            30 * u,
+        )
+        drawCircle(Color.White.copy(alpha = 0.12f), 30 * u, style = Stroke(1.2f * u))
+        marca(Hueso, 43f, 10f, 4f)
     }
 }
 

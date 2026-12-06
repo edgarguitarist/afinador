@@ -12,8 +12,8 @@ android {
         applicationId = "com.edgarguitarist.afinador"
         minSdk = 28
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.3.3"
+        versionCode = 20
+        versionName = "0.3.4"
     }
 
     // Misma llave de release que Lince si está configurada (AFINADOR_* o, si no, LINCE_*); si no, la debug.

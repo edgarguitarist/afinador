@@ -280,7 +280,8 @@ private fun Pantalla() {
                         val sonando = lectura?.cuerda == i
                         val hundida = fija == i
                         val forma = RoundedCornerShape(10.dp)
-                        // Tecla con relieve: sombra en la caja, canto oscuro y cara con la luz arriba. Fijada, se hunde.
+                        // Tecla con relieve: sombra en la caja, canto oscuro y cara con la luz arriba. Fijada, la cara baja
+                        // dentro de su hueco, pero el contorno (y el borde claro) sigue midiendo lo mismo que las demás.
                         Box(
                             Modifier.weight(1f).fillMaxHeight()
                                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
@@ -292,12 +293,17 @@ private fun Pantalla() {
                                 },
                         ) {
                             Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(48.dp).clip(forma).background(Sombra))
-                            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(48.dp).clip(forma).background(Color(0xFF060606)))
+                            Box(Modifier.fillMaxWidth().height(52.dp).clip(forma).background(Color(0xFF060606)))
                             Row(
-                                Modifier.padding(top = if (hundida) 3.dp else 0.dp).fillMaxWidth().height(48.dp).clip(forma)
-                                    .background(Brush.verticalGradient(listOf(Color(0xFF3D3D3D), Color(0xFF151515))))
+                                Modifier.padding(top = if (hundida) 4.dp else 0.dp).fillMaxWidth().height(48.dp).clip(forma)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            if (hundida) listOf(Color(0xFF2A2A2A), Color(0xFF111111))
+                                            else listOf(Color(0xFF3D3D3D), Color(0xFF151515)),
+                                        ),
+                                    )
                                     .then(
-                                        if (hundida) Modifier.border(2.dp, Hueso, forma)
+                                        if (hundida) Modifier
                                         else Modifier.border(
                                             1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent)), forma,
                                         ),
@@ -313,6 +319,7 @@ private fun Pantalla() {
                                 Spacer(Modifier.width(5.dp))
                                 Text(cuerda.nota.trimEnd { it.isDigit() }, color = Hueso, fontFamily = Bungee, fontSize = 15.sp)
                             }
+                            if (hundida) Box(Modifier.fillMaxWidth().height(52.dp).border(2.dp, Hueso, forma))
                         }
                     }
                 }

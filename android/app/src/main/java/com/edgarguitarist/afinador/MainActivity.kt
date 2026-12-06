@@ -148,8 +148,8 @@ private fun Pantalla() {
     var lectura by remember { mutableStateOf<Lectura?>(null) }
     var aviso by remember { mutableStateOf("") }
     var calibrando by remember { mutableStateOf(false) }
-    // Temporal: mientras se elige perilla, tocar el título pasa a la siguiente de las ocho candidatas.
-    var perilla by remember { mutableIntStateOf(prefs.getInt("perilla2", 1)) }
+    // Temporal: mientras se elige perilla, tocar el título pasa a la siguiente de las cuatro candidatas.
+    var perilla by remember { mutableIntStateOf(prefs.getInt("perilla3", 1)) }
 
     val instrumento = INSTRUMENTOS.find { it.id == instId }
     val afinacion = instrumento?.run { afinaciones.find { it.id == afinId } ?: afinaciones[0] }
@@ -240,13 +240,13 @@ private fun Pantalla() {
 
         Column(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Probar la siguiente perilla") {
-                perilla = perilla % 8 + 1
-                prefs.edit().putInt("perilla2", perilla).apply()
+                perilla = perilla % 4 + 1
+                prefs.edit().putInt("perilla3", perilla).apply()
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("AFINADOR", color = Tinta, fontFamily = Bungee, fontSize = 34.sp, lineHeight = 36.sp)
-            Text("PERILLA $perilla DE 8 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
+            Text("PERILLA $perilla DE 4 · TOCA PARA CAMBIAR", color = Tinta, fontFamily = Barlow, fontSize = 14.sp, letterSpacing = 2.sp, maxLines = 1)
         }
 
         Row(Modifier.fillMaxWidth()) {
@@ -571,7 +571,7 @@ private fun DrawScope.torneado(radio: Float, claro: Color, oscuro: Color) {
     drawCircle(Color.White.copy(alpha = 0.5f), radio * 0.93f, style = Stroke(radio * 0.03f))
 }
 
-/** Las ocho perillas candidatas. [u] es la unidad de dibujo: el lienzo mide 116 u de lado. */
+/** Las cuatro perillas candidatas. [u] es la unidad de dibujo: el lienzo mide 116 u de lado. */
 private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
     fun marca(color: Color, desde: Float, hasta: Float, ancho: Float = 3.5f) = rotate(giro) {
         drawLine(color, Offset(center.x, center.y - desde * u), Offset(center.x, center.y - hasta * u), ancho * u, StrokeCap.Round)
@@ -583,33 +583,32 @@ private fun DrawScope.dibujarPerilla(estilo: Int, giro: Float, u: Float) {
         Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent), center + Offset(-14 * u, -18 * u), 30 * u),
         radio * u,
     )
-    // Candidatas: 10, 12 o 16 muescas, o redonda (0); cada forma con tapa plateada (impares) o toda negra (pares).
-    val muescas = intArrayOf(10, 10, 12, 12, 16, 16, 0, 0)[(estilo - 1).coerceIn(0, 7)]
-    if (muescas == 0) {
-        sombraRedonda(45f)
-        drawCircle(Color(0xFF0A0A0A), 45 * u)
-        drawCircle(Color(0xFF1D1D1D), 41 * u)
-    } else {
-        val hondo = if (muescas == 16) 0.06f else 0.085f
-        val falda = lobulos(muescas, 45 * u, hondo, 4)
-        sombra(falda)
-        rotate(giro) {
-            drawPath(falda, Color(0xFF0A0A0A))
-            drawPath(lobulos(muescas, 41 * u, hondo, 4), Color(0xFF1D1D1D))
-        }
+    // Candidatas: base redonda y lisa pegada al pedal, y encima un cuerpo más pequeño con muescas.
+    // 1-3: 8, 10 y 12 muescas con tapa plateada; 4: 8 muescas, toda negra.
+    val muescas = intArrayOf(8, 10, 12, 8)[(estilo - 1).coerceIn(0, 3)]
+    val hondo = if (muescas == 8) 0.1f else 0.085f
+    sombraRedonda(46f)
+    drawCircle(Color(0xFF080808), 46 * u)
+    drawCircle(Color(0xFF191919), 44 * u)
+    drawCircle(Color.White.copy(alpha = 0.09f), 44 * u, style = Stroke(u))
+    val cuerpo = lobulos(muescas, 38 * u, hondo, 4)
+    translate(0f, 2.5f * u) { rotate(giro, center) { drawPath(cuerpo, Color.Black.copy(alpha = 0.6f)) } }
+    rotate(giro) {
+        drawPath(cuerpo, Color(0xFF0B0B0B))
+        drawPath(lobulos(muescas, 35 * u, hondo, 4), Color(0xFF262626))
     }
-    brillo(36f)
-    if (estilo % 2 == 1) {
-        drawCircle(Color(0xFF050505), 29 * u)
-        torneado(25 * u, Color(0xFFF4F4F2), Color(0xFF8B8B87))
-        marca(Hueso, 43f, 28f, 4f)
+    brillo(32f)
+    if (estilo != 4) {
+        drawCircle(Color(0xFF050505), 26 * u)
+        torneado(22.5f * u, Color(0xFFF4F4F2), Color(0xFF8B8B87))
+        marca(Hueso, 36.5f, 25f, 4f)
     } else {
         drawCircle(
-            Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-10 * u, -12 * u), 44 * u),
-            30 * u,
+            Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF0E0E0E)), center + Offset(-8 * u, -10 * u), 38 * u),
+            26 * u,
         )
-        drawCircle(Color.White.copy(alpha = 0.12f), 30 * u, style = Stroke(1.2f * u))
-        marca(Hueso, 43f, 10f, 4f)
+        drawCircle(Color.White.copy(alpha = 0.12f), 26 * u, style = Stroke(1.2f * u))
+        marca(Hueso, 36.5f, 9f, 4f)
     }
 }
 

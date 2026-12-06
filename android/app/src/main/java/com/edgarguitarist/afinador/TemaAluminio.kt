@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -195,15 +196,21 @@ private fun PlacaNegra(ui: Ui, cepillado: Brush) {
             .drawBehind {
                 // El mismo cepillado bajo un anodizado negro: apenas se adivinan las vetas.
                 drawRect(cepillado)
-                drawRect(Color(0xFF0E0E10).copy(alpha = 0.9f))
+                drawRect(Color(0xFF0E0E10).copy(alpha = 0.82f))
                 drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), Offset.Zero, Offset(size.width * 0.5f, size.height)))
                 val d = 1.dp.toPx()
                 drawRoundRect(
                     Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f), Color.Black), Offset.Zero, Offset(size.width * 0.3f, size.height)),
                     cornerRadius = CornerRadius(12.dp.toPx()), style = Stroke(2.4f * d),
                 )
+                // Filete serigrafiado que separa las dos perillas.
+                drawLine(Blanco.copy(alpha = 0.3f), Offset(size.width / 2, 22 * d), Offset(size.width / 2, size.height - 22 * d), d)
+                val m = 11 * d
+                for (c in listOf(Offset(m, m), Offset(size.width - m, m), Offset(m, size.height - m), Offset(size.width - m, size.height - m))) {
+                    tornilloAllen(c, 4.5f * d)
+                }
             }
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Perilla(Modifier.weight(1f), ui.instrumento, grande = true)
@@ -269,20 +276,28 @@ private fun DrawScope.dibujarPerilla(giro: Float, r: Float, metal: ImageBitmap) 
     rotate(giro) {
         drawLine(Blanco, Offset(center.x, center.y - r * 0.95f), Offset(center.x, center.y - r * 0.78f), r * 0.07f, StrokeCap.Round)
     }
-    // Cuerpo moleteado: estrías radiales que giran con la perilla; cada una se aclara según mire hacia la luz.
-    drawCircle(Color(0xFF0D0D0E), r * 0.81f)
-    for (k in 0 until 40) {
-        val a = Math.toRadians((k * 9f + giro).toDouble())
-        val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())
-        val luz = (dir.x * LUZ.x + dir.y * LUZ.y).coerceIn(-1f, 1f) * 0.5f + 0.5f
-        drawLine(
-            lerp(Color(0xFF161618), Color(0xFF8A8C90), luz * luz), center + dir * (r * 0.63f), center + dir * (r * 0.78f),
-            r * 0.045f, StrokeCap.Round,
+    // Cuerpo moleteado: el contorno dentado gira; su sombreado (claro hacia la luz) está fijo en la pantalla.
+    val dentado = lobulos(36, r * 0.82f, 0.05f, 2)
+    rotate(giro) {
+        drawPath(
+            dentado,
+            Brush.linearGradient(listOf(Color(0xFF6A6C70), Color(0xFF26272A), Color(0xFF0A0A0B)), center + Offset(-r * 0.7f, -r * 0.7f), center + Offset(r * 0.7f, r * 0.7f)),
         )
     }
+    // Las estrías del canto: surcos oscuros entre los dientes.
+    for (k in 0 until 36) {
+        val a = Math.toRadians((k * 10f + 5f + giro).toDouble())
+        val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())
+        drawLine(Color.Black.copy(alpha = 0.7f), center + dir * (r * 0.7f), center + dir * (r * 0.79f), r * 0.03f)
+    }
+    // Cara de arriba del cuerpo: un anillo liso, algo más claro hacia la luz, con su filo brillante.
     drawCircle(
-        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center + Offset(-r * 0.4f, -r * 0.5f), r * 0.6f),
-        r * 0.78f,
+        Brush.linearGradient(listOf(Color(0xFF3A3B3E), Color(0xFF151517)), center + Offset(-r * 0.6f, -r * 0.6f), center + Offset(r * 0.6f, r * 0.6f)),
+        r * 0.7f,
+    )
+    drawCircle(
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent, Color.Black.copy(alpha = 0.5f)), center + Offset(-r * 0.6f, -r * 0.6f), center + Offset(r * 0.6f, r * 0.6f)),
+        r * 0.7f, style = Stroke(r * 0.03f),
     )
     // Tapa: canto oscuro, metal torneado y la marca grabada (sombra dentro del surco, filo claro abajo).
     drawCircle(Color(0xFF050505), r * 0.6f)
@@ -307,30 +322,34 @@ private fun Etiqueta(modifier: Modifier, ui: Ui) {
             .clip(forma)
             .drawBehind { esmalte() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            "AFINADOR",
-            Modifier.clip(RoundedCornerShape(8.dp))
-                .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema)
-                .padding(horizontal = 6.dp),
-            color = Blanco, fontFamily = Bungee, fontSize = 38.sp, lineHeight = 42.sp, maxLines = 1,
-            style = TextStyle(shadow = Shadow(VioletaOscuro, Offset(3f, 4f), 0f)),
-        )
-        // Hueco fijo de dos renglones: el subtítulo, o el aviso si lo hay (sin mover el visor).
-        Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
-            if (ui.aviso.isEmpty()) {
-                Text("CROMÁTICO · GUITARRA · UKELELE", color = Blanco.copy(alpha = 0.85f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp, maxLines = 1)
-            } else {
-                Text(
-                    ui.aviso, color = Blanco, fontFamily = Barlow, fontSize = 13.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "AFINADOR",
+                Modifier.clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "Cambiar de tema", role = Role.Button, onClick = ui.alCambiarTema)
+                    .padding(horizontal = 6.dp),
+                color = Blanco, fontFamily = Bungee, fontSize = 40.sp, lineHeight = 44.sp, maxLines = 1,
+                style = TextStyle(shadow = Shadow(VioletaOscuro, Offset(3f, 4f), 0f)),
+            )
+            // Hueco fijo de dos renglones: el subtítulo, o el aviso si lo hay (sin mover el visor).
+            Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.Center) {
+                if (ui.aviso.isEmpty()) {
+                    Text("CROMÁTICO · GUITARRA · UKELELE", color = Blanco.copy(alpha = 0.85f), fontFamily = Barlow, fontSize = 12.sp, letterSpacing = 3.sp, maxLines = 1)
+                } else {
+                    Text(
+                        ui.aviso, color = Blanco, fontFamily = Barlow, fontSize = 13.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Visor(Modifier.weight(1f).fillMaxWidth(), ui)
-        Spacer(Modifier.height(12.dp))
-        Desvio(ui)
+        // Con mucho alto, el visor no pasa de 250 dp (la nota no crece más que el ancho) y el sobrante se reparte
+        // entre las piezas de la etiqueta en vez de quedar como cristal negro vacío.
+        Visor(Modifier.weight(1f, fill = false).heightIn(max = 250.dp).fillMaxWidth(), ui)
+        Column(Modifier.padding(top = 12.dp)) { Desvio(ui) }
     }
 }
 
@@ -367,10 +386,10 @@ private fun Visor(modifier: Modifier, ui: Ui) {
     ) {
         // Lo fijo (dos renglones de 14 sp, márgenes) pide ~70 dp; el resto es para la nota, cuyo renglón mide ~1,32
         // veces su tamaño. En dp, para que la escala de letra del sistema no la saque del cristal. Por el ancho:
-        // «C#4» con el bemol y el sostenido a los lados ronda 1,6 em más los márgenes.
+        // «C#4» con el bemol y el sostenido a los lados ronda 1,45 em más los márgenes.
         val porAlto = (maxHeight.value - 70) / 1.32f
-        val porAncho = (maxWidth.value - 60) / 1.6f
-        val notaSp = with(LocalDensity.current) { minOf(porAlto, porAncho).coerceIn(30f, 120f).dp.toSp() }
+        val porAncho = (maxWidth.value - 50) / 1.45f
+        val notaSp = with(LocalDensity.current) { minOf(porAlto, porAncho).coerceIn(30f, 160f).dp.toSp() }
         val brillo = with(LocalDensity.current) { 18.dp.toPx() }
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -425,7 +444,7 @@ private fun DrawScope.cristal() {
 private fun Desvio(ui: Ui) {
     val encendido = ui.led
     Row(
-        Modifier.fillMaxWidth().height(30.dp).semantics {
+        Modifier.fillMaxWidth().height(34.dp).semantics {
             contentDescription = ui.desvio?.let { "Desvío de ${it.roundToInt()} cents" } ?: "Sin señal"
         },
         verticalAlignment = Alignment.CenterVertically,
@@ -439,7 +458,7 @@ private fun Desvio(ui: Ui) {
                 else -> Ambar
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Led(color, i == encendido, if (centro) 26.dp else 20.dp)
+                Led(color, i == encendido, if (centro) 30.dp else 24.dp)
             }
         }
     }
@@ -603,4 +622,19 @@ private fun Tornillo(modifier: Modifier, giro: Float) {
         }
         drawCircle(Color(0xFF1C1C1E), r * 0.13f, center)
     }
+}
+
+/** Tornillo Allen de cabeza redonda, pequeño, para la placa: cúpula de acero y la boca hexagonal en sombra. */
+private fun DrawScope.tornilloAllen(c: Offset, r: Float) {
+    drawCircle(Color.Black.copy(alpha = 0.6f), r * 1.1f, c + Offset(r * 0.15f, r * 0.25f))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFF2F3F5), Color(0xFF8C8F94), Color(0xFF3A3C40)), c + Offset(-r * 0.35f, -r * 0.4f), r * 1.4f), r, c)
+    val boca = Path().apply {
+        for (k in 0 until 6) {
+            val a = Math.toRadians(60.0 * k + 15)
+            val v = c + Offset(r * 0.45f * cos(a).toFloat(), r * 0.45f * sin(a).toFloat())
+            if (k == 0) moveTo(v.x, v.y) else lineTo(v.x, v.y)
+        }
+        close()
+    }
+    drawPath(boca, Color(0xFF151517))
 }
